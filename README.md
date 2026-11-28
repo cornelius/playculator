@@ -57,8 +57,14 @@ Add a JSON file to `games/` and list it in `games/index.json`:
 
 ## Deploying to GitHub Pages
 
-The workflow `.github/workflows/pages.yml` runs the tests and deploys on every push to `main`.
-Once, in the repository settings under **Settings → Pages → Source**, select "GitHub Actions".
+The site is published from the `gh-pages` branch:
+
+- `.github/workflows/pages.yml` runs the tests and deploys `main` to the root of `gh-pages` on every push.
+- `.github/workflows/preview.yml` deploys every pull request to `gh-pages/pr-preview/pr-<number>/` and posts
+  the preview link as a comment on the PR. The preview is removed when the PR is closed.
+
+One-time setup, after the first workflow run has created the `gh-pages` branch:
+**Settings → Pages → Build and deployment → Source: "Deploy from a branch"**, branch `gh-pages`, folder `/ (root)`.
 
 ## License
 

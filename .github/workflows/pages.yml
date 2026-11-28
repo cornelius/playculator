@@ -1,21 +1,23 @@
 name: Deploy to GitHub Pages
 
+# Publishes the site to the root of the gh-pages branch.
+# PR previews live in gh-pages/pr-preview/ (see preview.yml) and are kept on deploy.
+
 on:
   push:
     branches: [main]
   workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 
+# Shared with preview.yml so only one workflow writes to gh-pages at a time.
 concurrency:
-  group: pages
-  cancel-in-progress: true
+  group: gh-pages
+  cancel-in-progress: false
 
 jobs:
-  test:
+  deploy:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,23 +25,11 @@ jobs:
         with:
           node-version: 22
       - run: node --test
-
-  deploy:
-    needs: test
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@v4
       - name: Assemble site
-        run: |
-          mkdir _site
-          cp -r index.html sw.js manifest.webmanifest icon.svg css js games _site/
-          touch _site/.nojekyll
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+        run: ./scripts/build-site.sh _site
+      - uses: JamesIves/github-pages-deploy-action@v4
         with:
-          path: _site
-      - id: deployment
-        uses: actions/deploy-pages@v4
+          folder: _site
+          branch: gh-pages
+          clean-exclude: pr-preview/
+          force: false

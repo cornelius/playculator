@@ -1,5 +1,7 @@
 // Network-first service worker: always fresh when online, works offline at the game table.
-const PREFIX = 'playculator-';
+// One cache per scope: the live site and PR previews (/pr-preview/pr-N/) share an origin
+// and must not delete each other's caches.
+const PREFIX = `playculator:${self.registration.scope}:`;
 const CACHE = `${PREFIX}v2`;
 const CORE = [
   './',
