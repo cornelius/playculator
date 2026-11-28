@@ -96,3 +96,15 @@ test('category line format round-trips', () => {
   ]);
   assert.equal(categoryLines(cats), text);
 });
+
+test('invalid tiebreaker winner is rejected, omitted defaults to highest', () => {
+  const base = { name: 'X', categories: [{ label: 'A' }] };
+  assert.ok(normalizeGame({ ...base, tiebreaker: { label: 'T', winner: 'lowset' } }).errors.length > 0);
+  assert.equal(normalizeGame({ ...base, tiebreaker: { label: 'T' } }).game.tiebreaker.winner, 'highest');
+});
+
+test('invalid factor in category line is rejected', () => {
+  const cats = parseCategoryLines('Gold; abc');
+  assert.ok(normalizeGame({ name: 'X', categories: cats }).errors.length > 0);
+  assert.deepEqual(parseCategoryLines('Gold; ; per coin'), [{ label: 'Gold', hint: 'per coin' }]);
+});

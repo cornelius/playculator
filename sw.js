@@ -1,5 +1,6 @@
 // Network-first service worker: always fresh when online, works offline at the game table.
-const CACHE = 'playculator-v1';
+const PREFIX = 'playculator-';
+const CACHE = `${PREFIX}v1`;
 const CORE = [
   './',
   'index.html',
@@ -20,7 +21,11 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      // CacheStorage is shared by all apps on the origin (e.g. other *.github.io project sites),
+      // so only remove this app's old caches.
+      .then((keys) =>
+        Promise.all(keys.filter((k) => k.startsWith(PREFIX) && k !== CACHE).map((k) => caches.delete(k))),
+      )
       .then(() => self.clients.claim()),
   );
 });
@@ -33,7 +38,7 @@ self.addEventListener('fetch', (event) => {
       .then((response) => {
         if (response.ok) {
           const copy = response.clone();
-          caches.open(CACHE).then((c) => c.put(request, copy));
+          event.waitUntil(caches.open(CACHE).then((c) => c.put(request, copy)));
         }
         return response;
       })

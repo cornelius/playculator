@@ -59,6 +59,10 @@ Add a JSON file to `games/` and list it in `games/index.json`:
 The workflow `.github/workflows/pages.yml` runs the tests and deploys on every push to `main`.
 Once, in the repository settings under **Settings → Pages → Source**, select "GitHub Actions".
 
+## License
+
+Playculator is released under the MIT License. See [LICENSE](LICENSE) for the full text.
+
 ## Disclaimer
 
 Playculator is an unofficial, fan-made tool. It is not affiliated with, sponsored or endorsed by any game publisher.

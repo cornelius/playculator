@@ -13,15 +13,23 @@ import {
 
 const STORAGE_KEY = 'playculator:v1';
 
+// Dictionaries keyed by user-controlled ids (game ids, category ids) use a null
+// prototype, so ids like "constructor" or "__proto__" behave like any other key.
+const dict = (obj) => Object.assign(Object.create(null), obj);
+
 function loadState() {
-  const empty = { lastPlayers: [], sessions: {}, customGames: [] };
+  const state = { lastPlayers: [], sessions: dict(), customGames: [] };
   try {
     const s = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (s && typeof s === 'object') return { ...empty, ...s };
+    if (s && typeof s === 'object') {
+      if (Array.isArray(s.lastPlayers)) state.lastPlayers = s.lastPlayers;
+      if (Array.isArray(s.customGames)) state.customGames = s.customGames;
+      if (s.sessions && typeof s.sessions === 'object') state.sessions = dict(s.sessions);
+    }
   } catch {
     /* ignore */
   }
-  return empty;
+  return state;
 }
 
 const state = loadState();
@@ -229,7 +237,7 @@ function renderSetup(game) {
         const prev = state.sessions[game.id];
         state.sessions[game.id] = {
           players,
-          scores: players.map((_, i) => prev?.scores[i] || {}),
+          scores: players.map((_, i) => dict(prev?.scores[i])),
           tiebreaks: players.map((_, i) => prev?.tiebreaks?.[i] ?? ''),
         };
         state.lastPlayers = players;
@@ -254,16 +262,17 @@ function renderSetup(game) {
 
 function renderSheet(game) {
   const session = state.sessions[game.id];
-  if (!session) {
+  // Missing session, or player count outside the (possibly edited) limits → setup.
+  const n = session?.players.length;
+  if (!session || n < game.minPlayers || n > game.maxPlayers) {
     location.replace(`#/setup/${encodeURIComponent(game.id)}`);
     return;
   }
 
   // Repair sessions after a game config changed.
-  session.scores = session.players.map((_, i) => session.scores[i] || {});
+  session.scores = session.players.map((_, i) => dict(session.scores?.[i]));
   session.tiebreaks = session.players.map((_, i) => session.tiebreaks?.[i] ?? '');
 
-  const n = session.players.length;
   const hintBar = h('div', { class: 'hint-bar' }, game.description || 'Enter scores');
   const defaultHint = hintBar.textContent;
   const inputs = [];
@@ -416,7 +425,7 @@ function renderSheet(game) {
       class: 'btn btn-secondary',
       onclick: () => {
         if (!confirm('Clear all scores and start a new round?')) return;
-        session.scores = session.players.map(() => ({}));
+        session.scores = session.players.map(() => dict());
         session.tiebreaks = session.players.map(() => '');
         save();
         renderSheet(game);
@@ -502,10 +511,13 @@ function renderEditor(game) {
   function formToConfig() {
     const cats = parseCategoryLines(catIn.value);
     // Keep ids / extra fields of existing categories with the same label.
-    const old = base.categories || [];
+    // Each existing category is matched at most once, so repeated labels keep their own ids.
+    const unused = [...(base.categories || [])];
     const categories = cats.map((c) => {
-      const prev = old.find((o) => o.label === c.label);
-      return prev ? { ...prev, multiplier: c.multiplier, hint: c.hint } : c;
+      const idx = unused.findIndex((o) => o.label === c.label);
+      if (idx === -1) return c;
+      const [prev] = unused.splice(idx, 1);
+      return { ...prev, multiplier: c.multiplier, hint: c.hint };
     });
     const cfg = {
       ...base,

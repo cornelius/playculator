@@ -3,7 +3,7 @@
   --surface: #fffdf8;
   --surface-2: #ece5d4;
   --text: #22302b;
-  --muted: #6b746f;
+  --muted: #5a625e;
   --primary: #2b5d4f;
   --primary-text: #ffffff;
   --accent: #c8743a;
@@ -220,7 +220,7 @@ main {
   padding: 0.05rem 0.5rem;
   border-radius: 999px;
   background: var(--accent);
-  color: #fff;
+  color: #1f1300;
   font-size: 0.75rem;
   font-weight: 600;
 }

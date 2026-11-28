@@ -79,6 +79,10 @@ export function normalizeGame(cfg) {
     if (typeof cfg.tiebreaker.label !== 'string' || !cfg.tiebreaker.label.trim()) {
       errors.push('tiebreaker.label is missing.');
     } else {
+      const tbWinner = cfg.tiebreaker.winner;
+      if (tbWinner !== undefined && tbWinner !== 'lowest' && tbWinner !== 'highest') {
+        errors.push('tiebreaker.winner must be "highest" or "lowest".');
+      }
       tiebreaker = {
         label: cfg.tiebreaker.label.trim(),
         hint: typeof cfg.tiebreaker.hint === 'string' ? cfg.tiebreaker.hint : '',
@@ -178,6 +182,8 @@ export function parseCategoryLines(text) {
       const cat = { label };
       const m = parseValue(mult);
       if (m !== null && m !== 1) cat.multiplier = m;
+      // Keep an invalid factor as-is so normalizeGame rejects it instead of defaulting to 1.
+      else if (m === null && mult) cat.multiplier = mult;
       if (hint.length && hint.join(';')) cat.hint = hint.join('; ');
       return cat;
     });
