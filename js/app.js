@@ -12,7 +12,11 @@ import { createKeypad } from './keypad.js';
 // Storage
 // ---------------------------------------------------------------------------
 
-const STORAGE_KEY = 'playculator:v1';
+// PR previews (/pr-preview/pr-<n>/) share the origin – and so localStorage – with the live
+// site. Give each preview its own key so it can never read or overwrite the live data.
+const previewMatch = location.pathname.match(/\/pr-preview\/pr-(\d+)\//);
+const PREVIEW_PR = previewMatch ? previewMatch[1] : null;
+const STORAGE_KEY = PREVIEW_PR ? `playculator:v1:preview:pr-${PREVIEW_PR}` : 'playculator:v1';
 
 // Dictionaries keyed by user-controlled ids (game ids, category ids) use a null
 // prototype, so ids like "constructor" or "__proto__" behave like any other key.
@@ -111,6 +115,11 @@ function h(tag, attrs = {}, ...children) {
 const app = document.getElementById('app');
 const topbarActions = document.getElementById('topbar-actions');
 const topbar = document.querySelector('.topbar');
+if (PREVIEW_PR) {
+  topbar.querySelector('.brand').append(
+    h('span', { class: 'preview-badge', title: 'Preview data is stored separately from the live site' }, `Preview #${PREVIEW_PR}`),
+  );
+}
 const keypad = createKeypad();
 
 // Sticky table headers sit right below the (sticky) top bar.

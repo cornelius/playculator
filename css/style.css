@@ -83,6 +83,15 @@ h2 {
   border-bottom: 1px solid var(--border);
 }
 
+.preview-badge {
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #1f1300;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
 .brand {
   display: flex;
   align-items: center;
@@ -553,7 +562,7 @@ details.json summary {
   }
 
   .score-table col.col-label {
-    width: 5.2rem;
+    width: 6rem;
   }
 
   .score-table tbody th,
@@ -570,7 +579,12 @@ details.json summary {
 
   .players-5 col.col-label,
   .players-6 col.col-label {
-    width: 4.4rem;
+    width: 4.8rem;
+  }
+
+  .players-5 .cat,
+  .players-6 .cat {
+    font-size: 0.72rem;
   }
 
   .players-5 th.player,
