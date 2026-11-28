@@ -1,12 +1,13 @@
 // Network-first service worker: always fresh when online, works offline at the game table.
 const PREFIX = 'playculator-';
-const CACHE = `${PREFIX}v1`;
+const CACHE = `${PREFIX}v2`;
 const CORE = [
   './',
   'index.html',
   'css/style.css',
   'js/app.js',
   'js/scoring.js',
+  'js/keypad.js',
   'games/index.json',
   'games/faraway.json',
   'icon.svg',

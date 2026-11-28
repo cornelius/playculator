@@ -7,6 +7,7 @@ First supported game: **Faraway** (8 region cards scored in order 8 → 1, sanct
 ## Features
 
 - Score sheet with live totals, ranking and winner highlight
+- Built-in floating number pad (no system keyboard), collapsible; player names stay visible while scrolling
 - Player names and games in progress are stored locally in the browser
 - Create your own games in the app (form or JSON import/export)
 - Works offline (service worker) and can be added to the home screen
