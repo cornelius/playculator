@@ -28,32 +28,32 @@ const slug = (s) =>
 export function normalizeGame(cfg) {
   const errors = [];
   if (!cfg || typeof cfg !== 'object' || Array.isArray(cfg)) {
-    return { game: null, errors: ['Konfiguration muss ein Objekt sein.'] };
+    return { game: null, errors: ['Configuration must be an object.'] };
   }
   const name = typeof cfg.name === 'string' ? cfg.name.trim() : '';
-  if (!name) errors.push('Name fehlt.');
+  if (!name) errors.push('Name is missing.');
 
   const minPlayers = Number.isInteger(cfg.minPlayers) ? cfg.minPlayers : 1;
   const maxPlayers = Number.isInteger(cfg.maxPlayers) ? cfg.maxPlayers : 8;
-  if (minPlayers < 1) errors.push('minPlayers muss mindestens 1 sein.');
-  if (maxPlayers < minPlayers) errors.push('maxPlayers muss ≥ minPlayers sein.');
-  if (maxPlayers > 20) errors.push('maxPlayers darf höchstens 20 sein.');
+  if (minPlayers < 1) errors.push('minPlayers must be at least 1.');
+  if (maxPlayers < minPlayers) errors.push('maxPlayers must be ≥ minPlayers.');
+  if (maxPlayers > 20) errors.push('maxPlayers must be at most 20.');
   let defaultPlayers = Number.isInteger(cfg.defaultPlayers) ? cfg.defaultPlayers : minPlayers;
   defaultPlayers = Math.min(Math.max(defaultPlayers, minPlayers), maxPlayers);
 
   const winner = cfg.winner === 'lowest' ? 'lowest' : 'highest';
   if (cfg.winner !== undefined && cfg.winner !== 'lowest' && cfg.winner !== 'highest') {
-    errors.push('winner muss "highest" oder "lowest" sein.');
+    errors.push('winner must be "highest" or "lowest".');
   }
 
   const categories = [];
   const ids = new Set();
   if (!Array.isArray(cfg.categories) || cfg.categories.length === 0) {
-    errors.push('Mindestens eine Kategorie wird benötigt.');
+    errors.push('At least one category is required.');
   } else {
     cfg.categories.forEach((c, i) => {
       if (!c || typeof c.label !== 'string' || !c.label.trim()) {
-        errors.push(`Kategorie ${i + 1}: label fehlt.`);
+        errors.push(`Category ${i + 1}: label is missing.`);
         return;
       }
       let id = typeof c.id === 'string' && c.id.trim() ? c.id.trim() : slug(c.label);
@@ -62,7 +62,7 @@ export function normalizeGame(cfg) {
       ids.add(id);
       const multiplier = c.multiplier === undefined ? 1 : Number(c.multiplier);
       if (!Number.isFinite(multiplier) || multiplier === 0) {
-        errors.push(`Kategorie "${c.label}": multiplier muss eine Zahl ≠ 0 sein.`);
+        errors.push(`Category "${c.label}": multiplier must be a number ≠ 0.`);
       }
       categories.push({
         id,
@@ -77,7 +77,7 @@ export function normalizeGame(cfg) {
   let tiebreaker = null;
   if (cfg.tiebreaker) {
     if (typeof cfg.tiebreaker.label !== 'string' || !cfg.tiebreaker.label.trim()) {
-      errors.push('tiebreaker.label fehlt.');
+      errors.push('tiebreaker.label is missing.');
     } else {
       tiebreaker = {
         label: cfg.tiebreaker.label.trim(),
@@ -166,7 +166,7 @@ export function standings(game, scores, tiebreaks = []) {
  *   "Label"            → multiplier 1
  *   "Label; 3"         → multiplier 3
  *   "Label; -1"        → subtracts
- *   "Label; 1; Hinweis"
+ *   "Label; 1; hint"
  */
 export function parseCategoryLines(text) {
   return String(text)

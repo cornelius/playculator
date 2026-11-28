@@ -31,7 +31,7 @@ test('parseValue', () => {
 
 test('faraway: 8 region cards + sanctuaries, highest wins, lowest card sum breaks ties', () => {
   assert.equal(faraway.categories.length, 9);
-  assert.equal(faraway.categories[0].label, 'Karte 8');
+  assert.equal(faraway.categories[0].label, 'Card 8');
   assert.equal(faraway.winner, 'highest');
   assert.equal(faraway.tiebreaker.winner, 'lowest');
 });
@@ -87,12 +87,12 @@ test('normalizeGame reports errors and dedupes ids', () => {
 });
 
 test('category line format round-trips', () => {
-  const text = 'Gold; 3; je Münze\nStrafen; -1\nRunde 1';
+  const text = 'Gold; 3; per coin\nPenalties; -1\nRound 1';
   const cats = parseCategoryLines(text);
   assert.deepEqual(cats, [
-    { label: 'Gold', multiplier: 3, hint: 'je Münze' },
-    { label: 'Strafen', multiplier: -1 },
-    { label: 'Runde 1' },
+    { label: 'Gold', multiplier: 3, hint: 'per coin' },
+    { label: 'Penalties', multiplier: -1 },
+    { label: 'Round 1' },
   ]);
   assert.equal(categoryLines(cats), text);
 });

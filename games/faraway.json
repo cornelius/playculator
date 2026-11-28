@@ -1,25 +1,25 @@
 {
   "id": "faraway",
   "name": "Faraway",
-  "description": "Regionskarten werden in umgekehrter Reihenfolge gewertet (Karte 8 zuerst), danach die Heiligtümer.",
+  "description": "Region cards are scored in reverse order (card 8 first), then sanctuaries.",
   "minPlayers": 2,
   "maxPlayers": 6,
   "defaultPlayers": 2,
   "winner": "highest",
   "categories": [
-    { "id": "r8", "label": "Karte 8", "hint": "Zuletzt gespielte Region – wird zuerst aufgedeckt" },
-    { "id": "r7", "label": "Karte 7" },
-    { "id": "r6", "label": "Karte 6" },
-    { "id": "r5", "label": "Karte 5" },
-    { "id": "r4", "label": "Karte 4" },
-    { "id": "r3", "label": "Karte 3" },
-    { "id": "r2", "label": "Karte 2" },
-    { "id": "r1", "label": "Karte 1", "hint": "Zuerst gespielte Region – sieht alle anderen Karten" },
-    { "id": "sanct", "label": "Heiligtümer", "hint": "Summe aller Heiligtumskarten" }
+    { "id": "r8", "label": "Card 8", "hint": "Last region played – revealed first" },
+    { "id": "r7", "label": "Card 7" },
+    { "id": "r6", "label": "Card 6" },
+    { "id": "r5", "label": "Card 5" },
+    { "id": "r4", "label": "Card 4" },
+    { "id": "r3", "label": "Card 3" },
+    { "id": "r2", "label": "Card 2" },
+    { "id": "r1", "label": "Card 1", "hint": "First region played – sees all other cards" },
+    { "id": "sanct", "label": "Sanctuaries", "hint": "Sum of all sanctuary cards" }
   ],
   "tiebreaker": {
-    "label": "Kartensumme",
-    "hint": "Bei Gleichstand gewinnt die niedrigere Summe der Regionskarten-Nummern",
+    "label": "Card number sum",
+    "hint": "On a tie, the lower sum of region card numbers wins",
     "winner": "lowest"
   }
 }

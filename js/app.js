@@ -52,7 +52,7 @@ async function loadBuiltinGames() {
   builtinGames = configs
     .map((cfg) => normalizeGame(cfg))
     .filter((r) => {
-      if (r.errors.length) console.warn('Ungültige Spielkonfiguration', r.errors);
+      if (r.errors.length) console.warn('Invalid game configuration', r.errors);
       return r.game;
     })
     .map((r) => ({ ...r.game, builtin: true }));
@@ -109,7 +109,7 @@ function mount(view, actions = []) {
 }
 
 const fmt = (n) =>
-  Number.isInteger(n) ? String(n) : n.toLocaleString('de-DE', { maximumFractionDigits: 2 });
+  Number.isInteger(n) ? String(n) : n.toLocaleString('en-US', { maximumFractionDigits: 2 });
 
 const multLabel = (m) => (m === 1 ? '' : m === -1 ? '−' : `×${fmt(m)}`);
 
@@ -135,9 +135,9 @@ function renderHome() {
           h(
             'span',
             { class: 'game-meta' },
-            `${g.minPlayers === g.maxPlayers ? g.minPlayers : `${g.minPlayers}–${g.maxPlayers}`} Spieler`,
-            running ? h('span', { class: 'badge' }, 'läuft') : null,
-            g.builtin ? null : h('span', { class: 'badge badge-muted' }, 'eigenes'),
+            `${g.minPlayers === g.maxPlayers ? g.minPlayers : `${g.minPlayers}–${g.maxPlayers}`} players`,
+            running ? h('span', { class: 'badge' }, 'in progress') : null,
+            g.builtin ? null : h('span', { class: 'badge badge-muted' }, 'custom'),
           ),
         ),
       );
@@ -148,9 +148,16 @@ function renderHome() {
     h(
       'section',
       { class: 'home' },
-      h('h1', {}, 'Spiel wählen'),
+      h('h1', {}, 'Choose a game'),
       list,
-      h('a', { class: 'btn btn-secondary btn-block', href: '#/edit' }, '+ Eigenes Spiel anlegen'),
+      h('a', { class: 'btn btn-secondary btn-block', href: '#/edit' }, '+ Create custom game'),
+      h(
+        'p',
+        { class: 'disclaimer' },
+        'Unofficial fan-made scoring tool, not affiliated with or endorsed by any game publisher. ' +
+          'Game names are trademarks of their respective owners and are used only to identify ' +
+          'the game a score sheet is meant for.',
+      ),
     ),
   );
 }
@@ -170,11 +177,11 @@ function renderSetup(game) {
 
   const fields = h('div', { class: 'player-fields' });
   const countLabel = h('output', { class: 'stepper-value' });
-  const minus = h('button', { type: 'button', class: 'btn btn-round', 'aria-label': 'Spieler entfernen' }, '−');
-  const plus = h('button', { type: 'button', class: 'btn btn-round', 'aria-label': 'Spieler hinzufügen' }, '+');
+  const minus = h('button', { type: 'button', class: 'btn btn-round', 'aria-label': 'Remove player' }, '−');
+  const plus = h('button', { type: 'button', class: 'btn btn-round', 'aria-label': 'Add player' }, '+');
 
   function draw() {
-    countLabel.textContent = `${count} Spieler`;
+    countLabel.textContent = `${count} players`;
     minus.disabled = count <= game.minPlayers;
     plus.disabled = count >= game.maxPlayers;
     fields.replaceChildren(
@@ -182,11 +189,11 @@ function renderSetup(game) {
         h(
           'label',
           { class: 'field' },
-          h('span', {}, `Spieler ${i + 1}`),
+          h('span', {}, `Player ${i + 1}`),
           h('input', {
             type: 'text',
             value: names[i] || '',
-            placeholder: `Spieler ${i + 1}`,
+            placeholder: `Player ${i + 1}`,
             autocomplete: 'off',
             enterkeyhint: i === count - 1 ? 'done' : 'next',
             maxlength: '24',
@@ -218,7 +225,7 @@ function renderSetup(game) {
       class: 'setup',
       onsubmit: (e) => {
         e.preventDefault();
-        const players = Array.from({ length: count }, (_, i) => (names[i] || '').trim() || `Spieler ${i + 1}`);
+        const players = Array.from({ length: count }, (_, i) => (names[i] || '').trim() || `Player ${i + 1}`);
         const prev = state.sessions[game.id];
         state.sessions[game.id] = {
           players,
@@ -231,10 +238,10 @@ function renderSetup(game) {
       },
     },
     h('h1', {}, game.name),
-    h('p', { class: 'muted' }, 'Wer spielt mit?'),
+    h('p', { class: 'muted' }, 'Who is playing?'),
     h('div', { class: 'stepper' }, minus, countLabel, plus),
     fields,
-    h('button', { type: 'submit', class: 'btn btn-primary btn-block' }, 'Los geht’s'),
+    h('button', { type: 'submit', class: 'btn btn-primary btn-block' }, 'Start'),
   );
 
   draw();
@@ -257,7 +264,7 @@ function renderSheet(game) {
   session.tiebreaks = session.players.map((_, i) => session.tiebreaks?.[i] ?? '');
 
   const n = session.players.length;
-  const hintBar = h('div', { class: 'hint-bar' }, game.description || 'Punkte eintragen');
+  const hintBar = h('div', { class: 'hint-bar' }, game.description || 'Enter scores');
   const defaultHint = hintBar.textContent;
   const inputs = [];
 
@@ -336,7 +343,7 @@ function renderSheet(game) {
   const totalCells = session.players.map(() => h('td', { class: 'total' }));
   const rankCells = session.players.map(() => h('td', { class: 'rank' }));
 
-  const foot = [h('tr', { class: 'total-row' }, h('th', { scope: 'row' }, 'Summe'), totalCells)];
+  const foot = [h('tr', { class: 'total-row' }, h('th', { scope: 'row' }, 'Total'), totalCells)];
 
   if (game.tiebreaker) {
     const tb = game.tiebreaker;
@@ -351,7 +358,7 @@ function renderSheet(game) {
             {},
             numberInput(session.tiebreaks[i], {
               negative: true,
-              hint: `Gleichstand: ${tb.hint || tb.label} (${tb.winner === 'lowest' ? 'niedriger' : 'höher'} gewinnt)`,
+              hint: `Tiebreaker: ${tb.hint || tb.label} (${tb.winner === 'lowest' ? 'lower' : 'higher'} wins)`,
               label: `${tb.label} – ${p}`,
               onValue: (v) => (session.tiebreaks[i] = v),
             }),
@@ -360,7 +367,7 @@ function renderSheet(game) {
       ),
     );
   }
-  foot.push(h('tr', { class: 'rank-row' }, h('th', { scope: 'row' }, 'Platz'), rankCells));
+  foot.push(h('tr', { class: 'rank-row' }, h('th', { scope: 'row' }, 'Rank'), rankCells));
 
   const table = h(
     'table',
@@ -408,14 +415,14 @@ function renderSheet(game) {
       type: 'button',
       class: 'btn btn-secondary',
       onclick: () => {
-        if (!confirm('Alle Punkte löschen und neue Partie starten?')) return;
+        if (!confirm('Clear all scores and start a new round?')) return;
         session.scores = session.players.map(() => ({}));
         session.tiebreaks = session.players.map(() => '');
         save();
         renderSheet(game);
       },
     },
-    'Neue Partie',
+    'New round',
   );
 
   const view = h(
@@ -424,17 +431,17 @@ function renderSheet(game) {
     h('h1', {}, game.name),
     hintBar,
     h('div', { class: 'table-wrap' }, table),
-    h('h2', {}, 'Wertung'),
+    h('h2', {}, 'Standings'),
     results,
     h(
       'div',
       { class: 'sheet-actions' },
       resetBtn,
-      h('a', { class: 'btn btn-secondary', href: `#/setup/${encodeURIComponent(game.id)}` }, 'Spieler ändern'),
+      h('a', { class: 'btn btn-secondary', href: `#/setup/${encodeURIComponent(game.id)}` }, 'Change players'),
       h(
         'a',
         { class: 'btn btn-ghost', href: `#/edit/${encodeURIComponent(game.id)}` },
-        game.builtin ? 'Als Vorlage nutzen' : 'Spiel bearbeiten',
+        game.builtin ? 'Use as template' : 'Edit game',
       ),
     ),
   );
@@ -452,7 +459,7 @@ const TEMPLATE = {
   minPlayers: 2,
   maxPlayers: 6,
   winner: 'highest',
-  categories: [{ label: 'Runde 1' }, { label: 'Runde 2' }, { label: 'Runde 3' }],
+  categories: [{ label: 'Round 1' }, { label: 'Round 2' }, { label: 'Round 3' }],
 };
 
 function renderEditor(game) {
@@ -460,7 +467,7 @@ function renderEditor(game) {
   const editingCustom = game && !game.builtin;
   const base = game ? structuredClone(rawConfig(game)) : structuredClone(TEMPLATE);
   if (game?.builtin) {
-    base.name = `${base.name} (Kopie)`;
+    base.name = `${base.name} (copy)`;
     delete base.id;
   }
 
@@ -475,8 +482,8 @@ function renderEditor(game) {
   const winnerIn = h(
     'select',
     {},
-    h('option', { value: 'highest' }, 'Höchste Punktzahl gewinnt'),
-    h('option', { value: 'lowest' }, 'Niedrigste Punktzahl gewinnt'),
+    h('option', { value: 'highest' }, 'Highest score wins'),
+    h('option', { value: 'lowest' }, 'Lowest score wins'),
   );
   winnerIn.value = base.winner === 'lowest' ? 'lowest' : 'highest';
   const catIn = h('textarea', { rows: '8', spellcheck: 'false' });
@@ -485,8 +492,8 @@ function renderEditor(game) {
   const tbWinnerIn = h(
     'select',
     {},
-    h('option', { value: 'highest' }, 'Höherer Wert gewinnt'),
-    h('option', { value: 'lowest' }, 'Niedrigerer Wert gewinnt'),
+    h('option', { value: 'highest' }, 'Higher value wins'),
+    h('option', { value: 'lowest' }, 'Lower value wins'),
   );
   tbWinnerIn.value = base.tiebreaker?.winner === 'lowest' ? 'lowest' : 'highest';
 
@@ -548,19 +555,19 @@ function renderEditor(game) {
         store(formToConfig());
       },
     },
-    h('h1', {}, editingCustom ? 'Spiel bearbeiten' : 'Neues Spiel'),
+    h('h1', {}, editingCustom ? 'Edit game' : 'New game'),
     errorBox,
     field('Name', nameIn),
-    field('Beschreibung', descIn, 'Wird über dem Wertungsblock angezeigt.'),
-    h('div', { class: 'field-row' }, field('Min. Spieler', minIn), field('Max. Spieler', maxIn)),
-    field('Sieger', winnerIn),
+    field('Description', descIn, 'Shown above the score sheet.'),
+    h('div', { class: 'field-row' }, field('Min. players', minIn), field('Max. players', maxIn)),
+    field('Winner', winnerIn),
     field(
-      'Kategorien',
+      'Categories',
       catIn,
-      'Eine pro Zeile. Optional mit Faktor und Hinweis: „Gold; 3; je Münze“. Negativer Faktor zieht Punkte ab: „Strafen; -1“.',
+      'One per line. Optionally with factor and hint: "Gold; 3; per coin". A negative factor subtracts points: "Penalties; -1".',
     ),
-    h('div', { class: 'field-row' }, field('Gleichstand-Regel', tbLabelIn), field('Gewinner', tbWinnerIn)),
-    h('button', { type: 'submit', class: 'btn btn-primary btn-block' }, 'Speichern'),
+    h('div', { class: 'field-row' }, field('Tiebreaker', tbLabelIn), field('Tiebreaker winner', tbWinnerIn)),
+    h('button', { type: 'submit', class: 'btn btn-primary btn-block' }, 'Save'),
     h(
       'details',
       {
@@ -569,8 +576,8 @@ function renderEditor(game) {
           if (e.target.open) jsonIn.value = JSON.stringify(formToConfig(), null, 2);
         },
       },
-      h('summary', {}, 'JSON anzeigen / importieren'),
-      h('p', { class: 'muted' }, 'Zum Teilen kopieren oder eine Konfiguration einfügen.'),
+      h('summary', {}, 'Show / import JSON'),
+      h('p', { class: 'muted' }, 'Copy to share, or paste a configuration.'),
       jsonIn,
       h(
         'button',
@@ -581,12 +588,12 @@ function renderEditor(game) {
             try {
               store(JSON.parse(jsonIn.value));
             } catch (err) {
-              errorBox.replaceChildren(`Ungültiges JSON: ${err.message}`);
+              errorBox.replaceChildren(`Invalid JSON: ${err.message}`);
               errorBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
             }
           },
         },
-        'JSON speichern',
+        'Save JSON',
       ),
     ),
     editingCustom
@@ -596,14 +603,14 @@ function renderEditor(game) {
             type: 'button',
             class: 'btn btn-danger btn-block',
             onclick: () => {
-              if (!confirm(`„${game.name}“ wirklich löschen?`)) return;
+              if (!confirm(`Really delete "${game.name}"?`)) return;
               state.customGames = state.customGames.filter((c) => normalizeGame(c).game?.id !== game.id);
               delete state.sessions[game.id];
               save();
               location.hash = '#/';
             },
           },
-          'Spiel löschen',
+          'Delete game',
         )
       : null,
   );
@@ -623,7 +630,7 @@ function backButton() {
       class: 'btn btn-ghost btn-small',
       onclick: () => (history.length > 1 ? history.back() : (location.hash = '#/')),
     },
-    '‹ Zurück',
+    '‹ Back',
   );
 }
 
@@ -632,8 +639,8 @@ function notFound() {
     h(
       'section',
       { class: 'home' },
-      h('h1', {}, 'Spiel nicht gefunden'),
-      h('a', { class: 'btn btn-primary', href: '#/' }, 'Zur Übersicht'),
+      h('h1', {}, 'Game not found'),
+      h('a', { class: 'btn btn-primary', href: '#/' }, 'Back to overview'),
     ),
   );
 }

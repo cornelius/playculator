@@ -1,18 +1,18 @@
 # Playculator
 
-Konfigurierbarer Punkterechner für Brett- und Kartenspiele – optimiert für das Handy am Spieltisch, als statische Seite auf GitHub Pages deploybar.
+Configurable score calculator for board and card games – built for phones at the game table, deployable as a static site on GitHub Pages.
 
-Erstes unterstütztes Spiel: **Faraway** (8 Regionskarten in Wertungsreihenfolge 8 → 1, Heiligtümer, Gleichstand über die niedrigste Kartensumme).
+First supported game: **Faraway** (8 region cards scored in order 8 → 1, sanctuaries, ties broken by the lowest card number sum).
 
-## Funktionen
+## Features
 
-- Wertungsblock mit laufenden Summen, Platzierung und Sieger-Markierung
-- Spielernamen und laufende Partien werden lokal im Browser gespeichert
-- Eigene Spiele direkt in der App anlegen (Formular oder JSON-Import/-Export)
-- Funktioniert offline (Service Worker) und lässt sich zum Home-Bildschirm hinzufügen
-- Kein Build-Schritt, keine Abhängigkeiten
+- Score sheet with live totals, ranking and winner highlight
+- Player names and games in progress are stored locally in the browser
+- Create your own games in the app (form or JSON import/export)
+- Works offline (service worker) and can be added to the home screen
+- No build step, no dependencies
 
-## Lokal starten
+## Run locally
 
 ```sh
 python3 -m http.server 8000
@@ -25,36 +25,43 @@ Tests (Node ≥ 20):
 node --test
 ```
 
-## Spiel hinzufügen
+## Adding a game
 
-Eine JSON-Datei in `games/` anlegen und in `games/index.json` eintragen:
+Add a JSON file to `games/` and list it in `games/index.json`:
 
 ```json
 {
-  "id": "mein-spiel",
-  "name": "Mein Spiel",
-  "description": "Optionaler Hinweis über dem Wertungsblock",
+  "id": "my-game",
+  "name": "My Game",
+  "description": "Optional note shown above the score sheet",
   "minPlayers": 2,
   "maxPlayers": 5,
   "winner": "highest",
   "categories": [
-    { "id": "gold", "label": "Gold", "multiplier": 3, "hint": "3 Punkte je Münze" },
-    { "id": "strafen", "label": "Strafen", "multiplier": -1 },
+    { "id": "gold", "label": "Gold", "multiplier": 3, "hint": "3 points per coin" },
+    { "id": "penalties", "label": "Penalties", "multiplier": -1 },
     { "id": "bonus", "label": "Bonus", "allowNegative": true }
   ],
-  "tiebreaker": { "label": "Restgeld", "winner": "highest" }
+  "tiebreaker": { "label": "Money left", "winner": "highest" }
 }
 ```
 
-| Feld | Bedeutung |
+| Field | Meaning |
 | --- | --- |
-| `winner` | `highest` (Standard) oder `lowest` |
-| `categories[].multiplier` | Faktor für den eingegebenen Wert (Standard 1, negativ = Abzug) |
-| `categories[].allowNegative` | Tastatur mit Minuszeichen anbieten |
-| `categories[].hint` | Erklärung, die beim Eingeben angezeigt wird |
-| `tiebreaker` | Optionaler Zusatzwert, der nur bei Punktgleichstand entscheidet |
+| `winner` | `highest` (default) or `lowest` |
+| `categories[].multiplier` | Factor applied to the entered value (default 1, negative subtracts) |
+| `categories[].allowNegative` | Offer a keyboard with a minus sign |
+| `categories[].hint` | Explanation shown while entering the value |
+| `tiebreaker` | Optional extra value that only decides ties |
 
-## Deployment auf GitHub Pages
+## Deploying to GitHub Pages
 
-Der Workflow `.github/workflows/pages.yml` testet und deployt bei jedem Push auf `main`.
-Einmalig in den Repository-Einstellungen unter **Settings → Pages → Source** „GitHub Actions“ auswählen.
+The workflow `.github/workflows/pages.yml` runs the tests and deploys on every push to `main`.
+Once, in the repository settings under **Settings → Pages → Source**, select "GitHub Actions".
+
+## Disclaimer
+
+Playculator is an unofficial, fan-made tool. It is not affiliated with, sponsored or endorsed by any game publisher.
+Faraway is a game by Johannes Goupy and Corentin Lebrat, published by Catch Up Games. Game names are trademarks of their
+respective owners and are used here only to identify which game a score sheet is for. Playculator contains no artwork,
+card data or rule text from these games – you need the original game to play.
