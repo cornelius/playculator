@@ -1,0 +1,25 @@
+{
+  "id": "faraway",
+  "name": "Faraway",
+  "description": "Regionskarten werden in umgekehrter Reihenfolge gewertet (Karte 8 zuerst), danach die Heiligtümer.",
+  "minPlayers": 2,
+  "maxPlayers": 6,
+  "defaultPlayers": 2,
+  "winner": "highest",
+  "categories": [
+    { "id": "r8", "label": "Karte 8", "hint": "Zuletzt gespielte Region – wird zuerst aufgedeckt" },
+    { "id": "r7", "label": "Karte 7" },
+    { "id": "r6", "label": "Karte 6" },
+    { "id": "r5", "label": "Karte 5" },
+    { "id": "r4", "label": "Karte 4" },
+    { "id": "r3", "label": "Karte 3" },
+    { "id": "r2", "label": "Karte 2" },
+    { "id": "r1", "label": "Karte 1", "hint": "Zuerst gespielte Region – sieht alle anderen Karten" },
+    { "id": "sanct", "label": "Heiligtümer", "hint": "Summe aller Heiligtumskarten" }
+  ],
+  "tiebreaker": {
+    "label": "Kartensumme",
+    "hint": "Bei Gleichstand gewinnt die niedrigere Summe der Regionskarten-Nummern",
+    "winner": "lowest"
+  }
+}

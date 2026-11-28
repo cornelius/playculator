@@ -1,0 +1,14 @@
+{
+  "name": "Playculator",
+  "short_name": "Playculator",
+  "description": "Konfigurierbarer Punkterechner für Brett- und Kartenspiele",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4efe3",
+  "theme_color": "#2b5d4f",
+  "lang": "de",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
