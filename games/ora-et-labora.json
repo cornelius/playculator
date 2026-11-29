@@ -8,16 +8,6 @@
   "winner": "highest",
   "categories": [
     {
-      "id": "goods",
-      "label": "Goods",
-      "hint": "Points printed on goods and coins"
-    },
-    {
-      "id": "economic",
-      "label": "Economic value",
-      "hint": "All buildings and settlements"
-    },
-    {
       "id": "s1",
       "label": "Settlement 1",
       "hint": "Its dwelling value plus that of each adjacent building"
@@ -49,6 +39,16 @@
     {
       "id": "s8",
       "label": "Settlement 8"
+    },
+    {
+      "id": "economic",
+      "label": "Economic value",
+      "hint": "All buildings and settlements"
+    },
+    {
+      "id": "goods",
+      "label": "Goods",
+      "hint": "Points printed on goods and coins"
     }
   ]
 }
