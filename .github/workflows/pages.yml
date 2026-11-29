@@ -11,9 +11,11 @@ on:
 permissions:
   contents: write
 
-# Shared with preview.yml so only one workflow writes to gh-pages at a time.
+# A newer pending main deploy may replace an older pending one (it deploys the latest main).
+# Previews use their own per-PR groups (preview.yml), so they never cancel this workflow.
+# Concurrent pushes to gh-pages are handled by the deploy action, which retries rejected pushes.
 concurrency:
-  group: gh-pages
+  group: gh-pages-main
   cancel-in-progress: false
 
 jobs:
@@ -33,3 +35,4 @@ jobs:
           branch: gh-pages
           clean-exclude: pr-preview/
           force: false
+          attempt-limit: 5
