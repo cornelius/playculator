@@ -9,7 +9,7 @@ The first version looked like a generic form. A score app is used at a game nigh
 
 ## Decision
 
-Pop art: flat red, yellow, blue and black on white, Ben-Day dots, thick black lines, Anton for headings, labels and numbers that are announced, Archivo for everything that is read. A serif next to Anton looked like two designs at once; Archivo is a plain grotesque that sits with it. Both fonts are bundled through `@fontsource` (OFL), so the app works offline and loads nothing from third parties.
+Pop art: flat red, yellow, blue and black on white, Ben-Day dots, thick black lines, Anton for headings, labels and numbers that are announced, Archivo Narrow for everything that is read. A serif next to Anton looked like two designs at once, and a normal-width sans beside the condensed Anton looked wide; Archivo Narrow is a plain grotesque close to its proportions. Both fonts are bundled through `@fontsource` (OFL), so the app works offline and loads nothing from third parties.
 
 The rules the stylesheet follows:
 

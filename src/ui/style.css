@@ -12,7 +12,7 @@
   --faint: #bbbbbb;
   --rule: #dddddd;
   --loud: "Anton", Impact, "Arial Narrow", sans-serif;
-  --suit: "Archivo", system-ui, sans-serif;
+  --suit: "Archivo Narrow", "Arial Narrow", system-ui, sans-serif;
   --dots-red: radial-gradient(circle, var(--red) 1.3px, transparent 1.6px) 0 0 / 7px 7px;
   --dots-blue: radial-gradient(circle, #c4d7f0 1.2px, transparent 1.5px) 0 0 / 8px 8px;
   color-scheme: light;
@@ -31,7 +31,7 @@ body {
   min-height: 100vh;
   background: var(--paper) var(--dots-blue);
   color: var(--black);
-  font: 16px / 1.4 var(--suit);
+  font: 17px / 1.4 var(--suit);
   padding-bottom: calc(var(--keypad-h, 0px) + env(safe-area-inset-bottom));
 }
 
@@ -108,7 +108,7 @@ main > form > h2:first-child {
 
 .preview-badge {
   margin-left: auto;
-  font-size: 14px;
+  font-size: 15px;
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -136,7 +136,7 @@ main > form > h2:first-child {
   background: var(--paper);
   border: 3px solid var(--black);
   font-style: italic;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .band-big .preview-badge {
@@ -292,14 +292,14 @@ main > form > h2:first-child {
 
 .game-meta {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 15px;
   font-style: italic;
 }
 
 .disclaimer {
   margin-top: 1.75rem;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
   font-style: italic;
 }
 
@@ -353,7 +353,7 @@ input {
   padding: 0.3rem 0.6rem;
   background: var(--paper);
   border: 3px solid var(--black);
-  font-size: 14px;
+  font-size: 15px;
   font-style: italic;
 }
 
@@ -435,16 +435,16 @@ input {
   display: block;
   min-height: 1.35em;
   color: var(--faint);
-  font: 11px / 1.35 var(--suit);
+  font: 12px / 1.35 var(--suit);
 }
 
 .leader .player-rank {
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .player-name {
   display: block;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
   line-height: 1.2;
   overflow: hidden;
@@ -463,7 +463,7 @@ input {
 }
 
 .cat {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 400;
 }
 
@@ -485,7 +485,7 @@ input {
   border: 0;
   background: transparent;
   text-align: center;
-  font: 700 18px var(--suit);
+  font: 700 19px var(--suit);
   font-variant-numeric: tabular-nums;
 }
 
@@ -526,7 +526,7 @@ input {
 
 .tiebreak-row .cat {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
   font-style: italic;
 }
 
@@ -534,7 +534,7 @@ input {
 .tiebreak-row .score-value {
   min-height: 36px;
   font-weight: 400;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .sheet-actions {
@@ -560,7 +560,7 @@ input {
 
 .round-date {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
   font-style: italic;
 }
 
@@ -572,7 +572,7 @@ input {
 
 .round-others {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 15px;
   font-style: italic;
 }
 
@@ -659,7 +659,7 @@ input {
 
 .keypad-title-hint {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
   font-style: italic;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -771,13 +771,13 @@ input {
   }
 
   .player-name {
-    font-size: 14px;
+    font-size: 15px;
   }
 
   .players-4 .player-name,
   .players-5 .player-name,
   .players-6 .player-name {
-    font-size: 13px;
+    font-size: 14px;
   }
 
   .players-4 col.col-label {
@@ -785,7 +785,7 @@ input {
   }
 
   .players-4 .cat {
-    font-size: 13px;
+    font-size: 14px;
   }
 
   .players-5 .score-input,
