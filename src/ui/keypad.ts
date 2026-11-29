@@ -188,7 +188,10 @@ export function createKeypad(host: HTMLElement): Keypad {
     fresh = input.value !== ''
     titleMain.textContent = opt?.title ?? ''
     titleHint.textContent = opt?.hint ?? ''
-    if (signKey) signKey.disabled = !opt?.negative
+    if (signKey) {
+      signKey.disabled = !opt?.negative
+      signKey.classList.toggle('unused', !opt?.negative)
+    }
     root.hidden = false
     setCollapsed(false)
   }

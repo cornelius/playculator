@@ -715,6 +715,11 @@ input {
   color: var(--faint);
 }
 
+/* A key that cannot do anything for this row leaves its place empty. */
+.key.unused {
+  visibility: hidden;
+}
+
 .key-back,
 .key-prev,
 .key-next {
