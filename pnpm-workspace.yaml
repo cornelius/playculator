@@ -1,0 +1,13 @@
+# Dependency versions younger than 24h are not resolved.
+minimumReleaseAge: 1440
+
+# The node types describe the node in mise.toml.
+catalog:
+  "@types/node": ^24.13.3
+
+overrides:
+  "@types/node": "catalog:"
+
+# Install-time scripts are refused unless listed; esbuild links the binary Vite needs.
+allowBuilds:
+  esbuild: true

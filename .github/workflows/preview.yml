@@ -1,7 +1,7 @@
 name: Deploy PR preview
 
-# Deploys every pull request to gh-pages/pr-preview/pr-<number>/ and posts the link
-# as a comment on the pull request. The preview is removed when the PR is closed.
+# Each pull request is deployed to gh-pages/pr-preview/pr-<number>/ and the link is
+# posted on the pull request; closing it removes the preview (ADR 003 [deployment]).
 
 on:
   pull_request:
@@ -11,9 +11,6 @@ permissions:
   contents: write
   pull-requests: write
 
-# One group per pull request: a newer event of the same PR may replace an older pending one
-# (it deploys the latest state, or removes the preview on close). Different PRs and the main
-# deploy never cancel each other; the deploy action retries pushes rejected by a concurrent write.
 concurrency:
   group: preview-pr-${{ github.event.pull_request.number }}
   cancel-in-progress: false
@@ -24,21 +21,22 @@ jobs:
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: jdx/mise-action@7e36c90d9ab29c415a2384db3006f3ec8a8cc654 # v4
         if: github.event.action != 'closed'
-        with:
-          node-version: 22
-      - run: node --test
+      - run: pnpm install --frozen-lockfile
         if: github.event.action != 'closed'
-      - name: Assemble site
+      - run: pnpm lint
         if: github.event.action != 'closed'
-        run: ./scripts/build-site.sh _site
+      - run: pnpm test
+        if: github.event.action != 'closed'
+      - run: pnpm build
+        if: github.event.action != 'closed'
         env:
-          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
-      - uses: rossjrw/pr-preview-action@v1
+          VITE_REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+      - uses: rossjrw/pr-preview-action@873417d2df72380da1f3978378fb58560bcde976 # v1
         with:
-          source-dir: _site
+          source-dir: dist
           preview-branch: gh-pages
           umbrella-dir: pr-preview
           action: auto

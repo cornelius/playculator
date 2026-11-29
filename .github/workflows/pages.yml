@@ -1,7 +1,7 @@
 name: Deploy to GitHub Pages
 
-# Publishes the site to the root of the gh-pages branch.
-# PR previews live in gh-pages/pr-preview/ (see preview.yml) and are kept on deploy.
+# Production goes to the root of the gh-pages branch; PR previews live beside it
+# in pr-preview/ (ADR 003 [deployment]).
 
 on:
   push:
@@ -11,9 +11,6 @@ on:
 permissions:
   contents: write
 
-# A newer pending main deploy may replace an older pending one (it deploys the latest main).
-# Previews use their own per-PR groups (preview.yml), so they never cancel this workflow.
-# Concurrent pushes to gh-pages are handled by the deploy action, which retries rejected pushes.
 concurrency:
   group: gh-pages-main
   cancel-in-progress: false
@@ -22,18 +19,18 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: node --test
-      - name: Assemble site
-        run: ./scripts/build-site.sh _site
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      # node and pnpm come from mise.toml, so CI builds on the pins a developer has.
+      - uses: jdx/mise-action@7e36c90d9ab29c415a2384db3006f3ec8a8cc654 # v4
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm build
         env:
-          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
-      - uses: JamesIves/github-pages-deploy-action@v4
+          VITE_REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+      - uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445 # v4
         with:
-          folder: _site
+          folder: dist
           branch: gh-pages
           clean-exclude: pr-preview/
           force: false

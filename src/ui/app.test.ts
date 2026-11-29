@@ -1,0 +1,78 @@
+import { afterEach, beforeEach, expect, test } from 'vitest'
+import page from '../../index.html?raw'
+import { start } from './app'
+
+const body = (page.match(/<body>([\s\S]*)<\/body>/)?.[1] ?? '').replace(
+  /<script[\s\S]*?<\/script>/g,
+  '',
+)
+
+function el<T extends Element>(selector: string): T {
+  const found = document.querySelector<T>(selector)
+  if (!found) throw new Error(`no ${selector}`)
+  return found
+}
+
+function type(input: HTMLInputElement, value: string) {
+  input.value = value
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+}
+
+function go(hash: string) {
+  location.hash = hash
+  window.dispatchEvent(new Event('hashchange'))
+}
+
+let stop = () => {}
+
+beforeEach(() => {
+  localStorage.clear()
+  location.hash = ''
+  document.body.innerHTML = body
+})
+
+afterEach(() => stop())
+
+test('home lists the bundled games', () => {
+  stop = start()
+  expect(el('.game-list').textContent).toContain('Faraway')
+  expect(el('.game-list').textContent).toContain('2 to 6 players')
+})
+
+test('a game of Faraway: set up players, enter scores, see the winner', () => {
+  stop = start()
+  go('#/play/faraway')
+  expect(location.hash).toBe('#/setup/faraway')
+  go('#/setup/faraway')
+
+  const names = document.querySelectorAll<HTMLInputElement>('.player-fields input')
+  expect(names).toHaveLength(2)
+  type(names[0] as HTMLInputElement, 'Ann')
+  type(names[1] as HTMLInputElement, 'Bo')
+  el<HTMLFormElement>('form.setup').requestSubmit()
+  expect(location.hash).toBe('#/play/faraway')
+  go('#/play/faraway')
+
+  const inputs = document.querySelectorAll<HTMLInputElement>('tbody .score-input')
+  type(inputs[0] as HTMLInputElement, '12') // Card 8, Ann
+  type(inputs[1] as HTMLInputElement, '7') // Card 8, Bo
+  type(inputs[3] as HTMLInputElement, '9') // Card 7, Bo
+
+  const totals = [...document.querySelectorAll('.total-row .total')].map((c) => c.textContent)
+  expect(totals).toEqual(['12', '16'])
+  expect(el('.results li.leader .r-name').textContent).toBe('Bo')
+
+  const stored = JSON.parse(localStorage.getItem('playculator:v1') ?? '{}')
+  expect(stored.sessions.faraway.scores).toEqual([{ r8: '12' }, { r8: '7', r7: '9' }])
+})
+
+test('a custom game made in the editor appears on the home screen', () => {
+  stop = start()
+  go('#/edit')
+  type(el<HTMLInputElement>('form.editor input[type=text]'), 'Darts')
+  el<HTMLTextAreaElement>('form.editor textarea').value = 'Round 1\nRound 2; 2'
+  el<HTMLFormElement>('form.editor').requestSubmit()
+  expect(location.hash).toBe('#/play/darts')
+  go('#/')
+  expect(el('.game-list').textContent).toContain('Darts')
+})
