@@ -350,7 +350,7 @@ export function start(doc: Document = document): () => void {
 
     function cell(
       value: string | undefined,
-      opts: { negative: boolean; title: string; hint: string; label: string },
+      opts: { negative: boolean; decimal: boolean; title: string; hint: string; label: string },
       onValue: (v: string) => void,
     ): HTMLElement {
       if (!editable) {
@@ -380,7 +380,12 @@ export function start(doc: Document = document): () => void {
           else target.blur()
         },
       })
-      keypad.attach(input, { negative: opts.negative, title: opts.title, hint: opts.hint })
+      keypad.attach(input, {
+        negative: opts.negative,
+        decimal: opts.decimal,
+        title: opts.title,
+        hint: opts.hint,
+      })
       inputs.push(input)
       return input
     }
@@ -417,6 +422,7 @@ export function start(doc: Document = document): () => void {
               sheet.scores[i]?.[cat.id],
               {
                 negative: cat.allowNegative,
+                decimal: cat.allowDecimal,
                 title: `${cat.label} ${GLYPH.middot} ${p}`,
                 hint: cat.hint,
                 label: `${cat.label}, ${p}`,
@@ -451,6 +457,7 @@ export function start(doc: Document = document): () => void {
                 sheet.tiebreaks[i],
                 {
                   negative: true,
+                  decimal: false,
                   title: `${tb.label} ${GLYPH.middot} ${p}`,
                   hint: `Tiebreaker: ${tb.hint || `${tb.winner === 'lowest' ? 'lower' : 'higher'} wins`}`,
                   label: `${tb.label}, ${p}`,

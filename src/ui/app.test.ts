@@ -58,6 +58,10 @@ test('a game of Faraway: set up players, enter scores, see the winner', () => {
   type(inputs[1] as HTMLInputElement, '7') // Card 8, Bo
   type(inputs[3] as HTMLInputElement, '9') // Card 7, Bo
 
+  const pad = (key: string) => el(`.keypad [data-key="${key}"]`).classList.contains('unused')
+  ;(inputs[0] as HTMLInputElement).dispatchEvent(new FocusEvent('focus'))
+  expect([pad('sign'), pad('dec'), pad('7')]).toEqual([true, true, false])
+
   const totals = [...document.querySelectorAll('.total-row .total')].map((c) => c.textContent)
   expect(totals).toEqual(['12', '16'])
   expect(el('th.player.leader .player-name').textContent).toBe('Bo')

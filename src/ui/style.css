@@ -715,9 +715,10 @@ input {
   color: var(--faint);
 }
 
-/* A key that cannot do anything for this row leaves its place empty. */
+/* A key that cannot do anything for this row shows nothing, but keeps its lines. */
 .key.unused {
-  visibility: hidden;
+  color: transparent;
+  pointer-events: none;
 }
 
 .key-back,

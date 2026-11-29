@@ -6,6 +6,7 @@ export interface Category {
   hint: string
   multiplier: number
   allowNegative: boolean
+  allowDecimal: boolean
 }
 
 export interface Tiebreaker {
@@ -43,6 +44,7 @@ export interface CategoryConfig {
   hint?: string
   multiplier?: number | string
   allowNegative?: boolean
+  allowDecimal?: boolean
 }
 
 /**
@@ -121,6 +123,7 @@ export function normalizeGame(cfg: unknown): { game: Game | null; errors: string
         hint: typeof c.hint === 'string' ? c.hint : '',
         multiplier: validMultiplier ? multiplier : 1,
         allowNegative: c.allowNegative === true,
+        allowDecimal: c.allowDecimal === true,
       })
     })
   }

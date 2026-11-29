@@ -10,6 +10,7 @@ const MAX_LENGTH = 7
 
 export interface KeypadOptions {
   negative: boolean
+  decimal: boolean
   title: string
   hint: string
 }
@@ -70,12 +71,14 @@ export function createKeypad(host: HTMLElement): Keypad {
 
   const grid = el('div', 'keypad-grid')
   let signKey: HTMLButtonElement | null = null
+  let decKey: HTMLButtonElement | null = null
   for (const [key, label, aria] of LAYOUT) {
     const b = el('button', `key key-${/^\d$/.test(key) ? 'digit' : key}`, label)
     b.type = 'button'
     b.dataset.key = key
     if (aria) b.setAttribute('aria-label', aria)
     if (key === 'sign') signKey = b
+    if (key === 'dec') decKey = b
     grid.append(b)
   }
   root.append(header, grid)
@@ -106,6 +109,7 @@ export function createKeypad(host: HTMLElement): Keypad {
         setValue(input, v.startsWith('-') ? v.slice(1) : `-${v}`)
         break
       case 'dec':
+        if (!options.get(input)?.decimal) return
         if (fresh || v === '' || v === '-') setValue(input, `${v === '-' && !fresh ? '-' : ''}0,`)
         else if (!/[.,]/.test(v)) setValue(input, `${v},`)
         break
@@ -188,9 +192,13 @@ export function createKeypad(host: HTMLElement): Keypad {
     fresh = input.value !== ''
     titleMain.textContent = opt?.title ?? ''
     titleHint.textContent = opt?.hint ?? ''
-    if (signKey) {
-      signKey.disabled = !opt?.negative
-      signKey.classList.toggle('unused', !opt?.negative)
+    for (const [key, used] of [
+      [signKey, opt?.negative],
+      [decKey, opt?.decimal],
+    ] as const) {
+      if (!key) continue
+      key.disabled = !used
+      key.classList.toggle('unused', !used)
     }
     root.hidden = false
     setCollapsed(false)

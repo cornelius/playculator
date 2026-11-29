@@ -53,6 +53,7 @@ Games ship with the app; there is no editor in it. To ask for a game, use the [i
 | `winner`                     | `highest` (default) or `lowest`                                     |
 | `categories[].multiplier`    | Factor applied to the entered value (default 1, negative subtracts) |
 | `categories[].allowNegative` | Offer a keyboard with a minus sign                                  |
+| `categories[].allowDecimal`  | Offer a decimal comma on the keypad                                 |
 | `categories[].hint`          | Explanation shown while entering the value                          |
 | `tiebreaker`                 | Optional extra value that only decides ties                         |
 
