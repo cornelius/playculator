@@ -18,7 +18,7 @@ First supported game: **Faraway** (8 region cards scored from 8 down to 1, sanct
 Node and pnpm versions are pinned with [mise](https://mise.jdx.dev/):
 
 ```sh
-mise install && pnpm install
+make install   # mise install + pnpm install
 make dev        # http://localhost:5173
 ```
 

@@ -5,7 +5,7 @@ Playculator, a configurable score calculator for board and card games, built for
 ## Commands
 
 ```
-mise install && pnpm install    # from a fresh clone
+make install                    # pinned toolchain (mise) and dependencies (pnpm)
 make dev                        # dev server on http://localhost:5173
 make test                       # vitest, whole suite
 make lint                       # biome check + tsc for the app and the service worker
