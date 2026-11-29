@@ -116,8 +116,28 @@ const app = document.getElementById('app');
 const topbarActions = document.getElementById('topbar-actions');
 const topbar = document.querySelector('.topbar');
 if (PREVIEW_PR) {
-  topbar.querySelector('.brand').append(
-    h('span', { class: 'preview-badge', title: 'Preview data is stored separately from the live site' }, `Preview #${PREVIEW_PR}`),
+  // The badge sits next to (not inside) the home link and links to the pull request
+  // when the deploy recorded the repository URL.
+  const repoUrl = document.querySelector('meta[name="playculator:repo-url"]')?.content.replace(/\/+$/, '');
+  // "Preview" is hidden on very narrow screens; the accessible name stays complete.
+  const label = [h('span', { class: 'preview-word' }, 'Preview '), `#${PREVIEW_PR}`];
+  const note = 'Preview data is stored separately from the live site';
+  topbar.querySelector('.topbar-left').append(
+    /^https:\/\//.test(repoUrl || '')
+      ? h(
+          'a',
+          {
+            class: 'preview-badge',
+            href: `${repoUrl}/pull/${PREVIEW_PR}`,
+            target: '_blank',
+            rel: 'noopener',
+            title: `Open pull request #${PREVIEW_PR}. ${note}.`,
+            'aria-label': `Preview of pull request #${PREVIEW_PR} – open pull request`,
+          },
+          label,
+          ' ↗',
+        )
+      : h('span', { class: 'preview-badge', title: note, 'aria-label': `Preview of pull request #${PREVIEW_PR}` }, label),
   );
 }
 const keypad = createKeypad();

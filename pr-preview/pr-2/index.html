@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#2b5d4f">
   <meta name="description" content="Configurable score calculator for board and card games">
+  <!-- Filled in by scripts/build-site.sh (REPO_URL) when deploying; links PR previews to their pull request. -->
+  <meta name="playculator:repo-url" content="https://github.com/cornelius/playculator">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>Playculator</title>
@@ -15,10 +17,12 @@
 </head>
 <body>
   <header class="topbar">
-    <a href="#/" class="brand" aria-label="Home">
-      <img src="icon.svg" alt="" width="28" height="28">
-      <span>Playculator</span>
-    </a>
+    <div class="topbar-left">
+      <a href="#/" class="brand" aria-label="Home">
+        <img src="icon.svg" alt="" width="28" height="28">
+        <span>Playculator</span>
+      </a>
+    </div>
     <div id="topbar-actions" class="topbar-actions"></div>
   </header>
   <main id="app" aria-live="polite"></main>

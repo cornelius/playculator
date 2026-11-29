@@ -83,8 +83,20 @@ h2 {
   border-bottom: 1px solid var(--border);
 }
 
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
 .preview-badge {
-  padding: 0.1rem 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  text-decoration: none;
+  white-space: nowrap;
+  padding: 0.1rem 0.6rem;
   border-radius: 999px;
   background: var(--accent);
   color: #1f1300;
@@ -103,6 +115,8 @@ h2 {
 }
 
 .topbar-actions {
+  flex: none;
+  white-space: nowrap;
   display: flex;
   gap: 0.5rem;
 }
@@ -604,6 +618,12 @@ details.json summary {
     -webkit-line-clamp: 2;
     line-clamp: 2;
     overflow: hidden;
+  }
+}
+
+@media (max-width: 380px) {
+  .preview-word {
+    display: none;
   }
 }
 
