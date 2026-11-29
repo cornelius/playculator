@@ -4,6 +4,18 @@ export interface Session {
   players: string[]
   scores: Values[]
   tiebreaks: string[]
+  /** Finished rounds, newest first. */
+  history?: Round[]
+}
+
+/** A finished round (ADR 006 [round history]). */
+export interface Round {
+  id: string
+  /** ISO timestamp of when the next round was started. */
+  finished: string
+  players: string[]
+  scores: Values[]
+  tiebreaks: string[]
 }
 
 export interface State {
@@ -48,12 +60,30 @@ function readValues(v: unknown): Values | null {
   return values
 }
 
-function readSession(v: unknown): Session | null {
+function readScores(v: unknown): Pick<Session, 'players' | 'scores' | 'tiebreaks'> | null {
   if (!isObject(v) || !isStrings(v.players) || !isStrings(v.tiebreaks)) return null
   if (!Array.isArray(v.scores)) return null
   const scores = v.scores.map(readValues)
   if (scores.some((s) => s === null)) return null
   return { players: v.players, scores: scores as Values[], tiebreaks: v.tiebreaks }
+}
+
+function readRound(v: unknown): Round | null {
+  const scores = readScores(v)
+  if (!scores || !isObject(v) || typeof v.id !== 'string' || typeof v.finished !== 'string') {
+    return null
+  }
+  if (Number.isNaN(Date.parse(v.finished))) return null
+  return { id: v.id, finished: v.finished, ...scores }
+}
+
+function readSession(v: unknown): Session | null {
+  const session: Session | null = readScores(v)
+  if (!session || !isObject(v)) return null
+  if (Array.isArray(v.history)) {
+    session.history = v.history.flatMap((r) => readRound(r) ?? [])
+  }
+  return session
 }
 
 /** Reads the stored state (ADR 005 [stored state]). Anything that fails a check is dropped. */

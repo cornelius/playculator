@@ -30,7 +30,7 @@ make preview                    # serve the production build
 - **Stored state is read defensively.** `src/ui/storage.ts` checks every field and drops what fails rather than repairing it. A change to the stored shape bumps the key version (ADR 005 [stored state]).
 - **No hand-written absolute URLs.** The build uses a relative base so one build works at the site root and under a PR preview path (ADR 003 [deployment]). Static files go in `public/` and are referenced relatively.
 - **The service worker's precache list is generated** by the plugin in `vite.config.ts`. Never list files in `src/sw/sw.ts`.
-- **Code is English and source is ASCII.** Every non-ASCII symbol the interface shows lives in `src/ui/glyphs.ts` as an escape; use those rather than typing a symbol into a string. Prose in Markdown is not affected.
+- **Code is English and source is ASCII.** Every non-ASCII symbol the interface shows lives in `src/ui/glyphs.ts` as an escape; use those rather than typing a symbol into a string. `make lint` fails on any non-ASCII character in `src/`, `games/`, `public/` or `index.html` (`scripts/check-ascii.ts`). Prose in Markdown is not affected.
 - **Rationale goes in an ADR or the commit body, not in a comment.** A comment states a constraint the code cannot show, and points at the ADR when there is one.
 - **Third-party GitHub Actions are pinned to a commit SHA** with the tag in a comment.
 - Prose lines are not wrapped; one paragraph is one line.
@@ -42,6 +42,6 @@ make preview                    # serve the production build
 
 ## Tests
 
-Unit tests sit beside the code as `*.test.ts`. `src/core/scoring.test.ts` covers scoring and the game format, `src/ui/games.test.ts` checks every file in `games/` is a valid game, `src/ui/storage.test.ts` the stored-state checks, and `src/ui/app.test.ts` drives the real interface under happy-dom through setup, scoring and the editor.
+Unit tests sit beside the code as `*.test.ts`. `src/core/scoring.test.ts` covers scoring and the game format, `src/ui/games.test.ts` checks every file in `games/` is a valid game, `src/ui/storage.test.ts` the stored-state checks, and `src/ui/app.test.ts` drives the real interface under happy-dom through setup, scoring, round history and the editor.
 
 Layout is checked by screenshotting `make preview` with headless Chrome at a phone width, not by reasoning about the CSS. Headless Chrome will not lay out narrower than 500px, so put the page in a 390px iframe.

@@ -11,7 +11,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "watch": "vitest",
-    "lint": "biome check . && tsc --noEmit && tsc --noEmit -p src/sw",
+    "lint": "biome check . && tsc --noEmit && tsc --noEmit -p src/sw && node scripts/check-ascii.ts",
     "format": "biome check --write ."
   },
   "devDependencies": {

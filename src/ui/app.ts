@@ -6,17 +6,30 @@ import {
   parseCategoryLines,
   parseValue,
   standings,
+  type Values,
 } from '../core/scoring'
 import { h, inputOf } from './dom'
 import { builtinGames, type PlayableGame } from './games'
 import { GLYPH } from './glyphs'
 import { createKeypad, type Keypad } from './keypad'
-import { dict, load, previewNumber, type Session, type State, save, storageKey } from './storage'
+import {
+  dict,
+  load,
+  previewNumber,
+  type Round,
+  type Session,
+  type State,
+  save,
+  storageKey,
+} from './storage'
 
 const fmt = (n: number) =>
   Number.isInteger(n) ? String(n) : n.toLocaleString('en-US', { maximumFractionDigits: 2 })
 
 const multLabel = (m: number) => (m === 1 ? '' : m === -1 ? GLYPH.minus : `${GLYPH.times}${fmt(m)}`)
+
+const roundDate = (iso: string) =>
+  new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 
 const playersLabel = (min: number, max: number) =>
   `${min === max ? min : `${min} to ${max}`} players`
@@ -78,6 +91,7 @@ export function start(doc: Document = document): () => void {
 
   return () => {
     window.removeEventListener('hashchange', route)
+    doc.querySelector('.toast')?.remove()
     resize.disconnect()
   }
 
@@ -307,30 +321,47 @@ export function start(doc: Document = document): () => void {
 
   // --- Score sheet ---------------------------------------------------------
 
-  function renderSheet(game: PlayableGame) {
-    const stored = state.sessions[game.id]
-    const n = stored?.players.length ?? 0
-    // The game's player limits may have been edited since the session started.
-    if (!stored || n < game.minPlayers || n > game.maxPlayers) {
-      location.replace(`#/setup/${encodeURIComponent(game.id)}`)
-      return
-    }
-    const session: Session = stored
-    session.scores = session.players.map((_, i) => dict(session.scores[i]))
-    session.tiebreaks = session.players.map((_, i) => session.tiebreaks[i] ?? '')
+  /** One round's scores, as the current session or an earlier round holds them. */
+  interface Scores {
+    players: string[]
+    scores: Values[]
+    tiebreaks: string[]
+  }
 
+  /** Brings the scores in line with the players, after a game's configuration changed. */
+  function repair(sheet: Scores) {
+    sheet.scores = sheet.players.map((_, i) => dict(sheet.scores[i]))
+    sheet.tiebreaks = sheet.players.map((_, i) => sheet.tiebreaks[i] ?? '')
+  }
+
+  function started(game: PlayableGame, sheet: Scores): boolean {
+    return (
+      sheet.scores.some((v) => hasAnyValue(game, v)) ||
+      sheet.tiebreaks.some((v) => parseValue(v) !== null)
+    )
+  }
+
+  /**
+   * The score table. Editable, it shows inputs and calls `onChange` after every
+   * keystroke; otherwise it shows the values as text.
+   */
+  function scoreTable(
+    game: PlayableGame,
+    sheet: Scores,
+    editable: boolean,
+    onChange: () => void = () => {},
+  ): { wrap: HTMLElement; inputs: HTMLInputElement[] } {
+    const n = sheet.players.length
     const inputs: HTMLInputElement[] = []
 
-    function numberInput(
+    function cell(
       value: string | undefined,
-      opts: {
-        negative: boolean
-        title: string
-        hint: string
-        label: string
-        onValue(v: string): void
-      },
-    ) {
+      opts: { negative: boolean; title: string; hint: string; label: string },
+      onValue: (v: string) => void,
+    ): HTMLElement {
+      if (!editable) {
+        return h('span', { class: 'score-value', 'aria-label': opts.label }, value ?? '')
+      }
       const input = h('input', {
         type: 'text',
         class: 'score-input',
@@ -342,8 +373,9 @@ export function start(doc: Document = document): () => void {
           const target = inputOf(e)
           const v = target.value.trim()
           target.classList.toggle('invalid', v !== '' && v !== '-' && parseValue(v) === null)
-          opts.onValue(target.value)
+          onValue(target.value)
           update()
+          onChange()
         },
         onkeydown: (e: Event) => {
           if ((e as KeyboardEvent).key !== 'Enter') return
@@ -359,14 +391,16 @@ export function start(doc: Document = document): () => void {
       return input
     }
 
-    const head = h(
-      'tr',
-      {},
-      h('th', { class: 'corner', scope: 'col' }, ''),
-      session.players.map((p) =>
-        h('th', { scope: 'col', class: 'player', title: p }, h('span', {}, p)),
+    const rankMarks = sheet.players.map(() => h('span', { class: 'player-rank' }))
+    const playerCells = sheet.players.map((p, i) =>
+      h(
+        'th',
+        { scope: 'col', class: 'player', title: p },
+        rankMarks[i],
+        h('span', { class: 'player-name' }, p),
       ),
     )
+    const head = h('tr', {}, h('th', { class: 'corner', scope: 'col' }, ''), playerCells)
 
     const rows = game.categories.map((cat) =>
       h(
@@ -380,29 +414,31 @@ export function start(doc: Document = document): () => void {
             ? h('span', { class: 'mult' }, multLabel(cat.multiplier))
             : null,
         ),
-        session.players.map((p, i) =>
+        sheet.players.map((p, i) =>
           h(
             'td',
             {},
-            numberInput(session.scores[i]?.[cat.id], {
-              negative: cat.allowNegative,
-              title: `${cat.label} ${GLYPH.middot} ${p}`,
-              hint: cat.hint,
-              label: `${cat.label}, ${p}`,
-              onValue: (v) => {
-                const values = session.scores[i]
+            cell(
+              sheet.scores[i]?.[cat.id],
+              {
+                negative: cat.allowNegative,
+                title: `${cat.label} ${GLYPH.middot} ${p}`,
+                hint: cat.hint,
+                label: `${cat.label}, ${p}`,
+              },
+              (v) => {
+                const values = sheet.scores[i]
                 if (!values) return
                 if (v === '') delete values[cat.id]
                 else values[cat.id] = v
               },
-            }),
+            ),
           ),
         ),
       ),
     )
 
-    const totalCells = session.players.map(() => h('td', { class: 'total' }))
-    const rankCells = session.players.map(() => h('td', { class: 'rank' }))
+    const totalCells = sheet.players.map(() => h('td', { class: 'total' }))
     const foot = [h('tr', { class: 'total-row' }, h('th', { scope: 'row' }, 'Total'), totalCells)]
 
     const tb = game.tiebreaker
@@ -412,25 +448,42 @@ export function start(doc: Document = document): () => void {
           'tr',
           { class: 'tiebreak-row' },
           h('th', { scope: 'row', class: 'cat' }, h('span', { class: 'cat-label' }, tb.label)),
-          session.players.map((p, i) =>
+          sheet.players.map((p, i) =>
             h(
               'td',
               {},
-              numberInput(session.tiebreaks[i], {
-                negative: true,
-                title: `${tb.label} ${GLYPH.middot} ${p}`,
-                hint: `Tiebreaker: ${tb.hint || `${tb.winner === 'lowest' ? 'lower' : 'higher'} wins`}`,
-                label: `${tb.label}, ${p}`,
-                onValue: (v) => {
-                  session.tiebreaks[i] = v
+              cell(
+                sheet.tiebreaks[i],
+                {
+                  negative: true,
+                  title: `${tb.label} ${GLYPH.middot} ${p}`,
+                  hint: `Tiebreaker: ${tb.hint || `${tb.winner === 'lowest' ? 'lower' : 'higher'} wins`}`,
+                  label: `${tb.label}, ${p}`,
                 },
-              }),
+                (v) => {
+                  sheet.tiebreaks[i] = v
+                },
+              ),
             ),
           ),
         ),
       )
     }
-    foot.push(h('tr', { class: 'rank-row' }, h('th', { scope: 'row' }, 'Rank'), rankCells))
+
+    function update() {
+      const scored = started(game, sheet)
+      for (const row of standings(game, sheet.scores, sheet.tiebreaks)) {
+        const total = totalCells[row.index]
+        const mark = rankMarks[row.index]
+        if (!total || !mark) continue
+        const leader = scored && row.rank === 1
+        total.textContent = fmt(row.total)
+        total.classList.toggle('leader', leader)
+        mark.textContent = !scored ? '' : leader ? GLYPH.trophy : `${row.rank}.`
+        playerCells[row.index]?.classList.toggle('leader', leader)
+      }
+    }
+    update()
 
     const table = h(
       'table',
@@ -439,55 +492,56 @@ export function start(doc: Document = document): () => void {
         'colgroup',
         {},
         h('col', { class: 'col-label' }),
-        session.players.map(() => h('col', {})),
+        sheet.players.map(() => h('col', {})),
       ),
       h('thead', {}, head),
       h('tbody', {}, rows),
       h('tfoot', {}, foot),
     )
+    const wrap = h(
+      'div',
+      { class: n > 6 ? 'table-wrap scroll-x' : 'table-wrap', style: `--cols: ${n}` },
+      table,
+    )
+    return { wrap, inputs }
+  }
 
-    const results = h('ol', { class: 'results' })
-
-    function update() {
-      const st = standings(game, session.scores, session.tiebreaks)
-      const started = session.scores.some((v) => hasAnyValue(game, v))
-      for (const row of st) {
-        const total = totalCells[row.index]
-        const rank = rankCells[row.index]
-        if (!total || !rank) continue
-        total.textContent = fmt(row.total)
-        rank.textContent = started ? (row.rank === 1 ? GLYPH.trophy : `${row.rank}.`) : GLYPH.dash
-        const leader = started && row.rank === 1
-        total.classList.toggle('leader', leader)
-        head.children[row.index + 1]?.classList.toggle('leader', leader)
-      }
-
-      results.replaceChildren(
-        ...[...st]
-          .sort((a, b) => a.rank - b.rank || a.index - b.index)
-          .map((row) =>
-            h(
-              'li',
-              { class: started && row.rank === 1 ? 'leader' : '' },
-              h('span', { class: 'r-rank' }, started ? `${row.rank}.` : GLYPH.dash),
-              h('span', { class: 'r-name' }, session.players[row.index]),
-              tb && row.tiebreak !== null
-                ? h('span', { class: 'r-tb', title: tb.label }, `(${fmt(row.tiebreak)})`)
-                : null,
-              h('span', { class: 'r-total' }, fmt(row.total)),
-            ),
-          ),
+  /** "Bo 19, Ann 16, Cleo 0", best first, with the winner marked. */
+  function roundSummary(game: PlayableGame, round: Round): string {
+    return standings(game, round.scores, round.tiebreaks)
+      .sort((a, b) => a.rank - b.rank || a.index - b.index)
+      .map(
+        (r) => `${r.rank === 1 ? `${GLYPH.trophy} ` : ''}${round.players[r.index]} ${fmt(r.total)}`,
       )
-      persist()
-    }
+      .join(', ')
+  }
 
-    const resetBtn = h(
+  function renderSheet(game: PlayableGame) {
+    const stored = state.sessions[game.id]
+    const n = stored?.players.length ?? 0
+    // The game's player limits may have been edited since the session started.
+    if (!stored || n < game.minPlayers || n > game.maxPlayers) {
+      location.replace(`#/setup/${encodeURIComponent(game.id)}`)
+      return
+    }
+    const session: Session = stored
+    repair(session)
+
+    const newRound = h(
       'button',
       {
         type: 'button',
         class: 'btn btn-secondary',
+        disabled: !started(game, session),
         onclick: () => {
-          if (!confirm('Clear all scores and start a new round?')) return
+          const round: Round = {
+            id: Date.now().toString(36),
+            finished: new Date().toISOString(),
+            players: session.players,
+            scores: session.scores,
+            tiebreaks: session.tiebreaks,
+          }
+          session.history = [round, ...(session.history ?? [])]
           session.scores = session.players.map(() => dict())
           session.tiebreaks = session.players.map(() => '')
           persist()
@@ -497,22 +551,22 @@ export function start(doc: Document = document): () => void {
       'New round',
     )
 
+    const { wrap, inputs } = scoreTable(game, session, true, () => {
+      newRound.disabled = !started(game, session)
+      persist()
+    })
+
+    const history = session.history ?? []
     const view = h(
       'section',
       { class: 'sheet' },
       h('h1', {}, game.name),
       game.description ? h('p', { class: 'sheet-description' }, game.description) : null,
-      h(
-        'div',
-        { class: n > 6 ? 'table-wrap scroll-x' : 'table-wrap', style: `--cols: ${n}` },
-        table,
-      ),
-      h('h2', {}, 'Standings'),
-      results,
+      wrap,
       h(
         'div',
         { class: 'sheet-actions' },
-        resetBtn,
+        newRound,
         h(
           'a',
           { class: 'btn btn-secondary', href: `#/setup/${encodeURIComponent(game.id)}` },
@@ -524,11 +578,126 @@ export function start(doc: Document = document): () => void {
           game.builtin ? 'Use as template' : 'Edit game',
         ),
       ),
+      history.length ? h('h2', {}, 'Earlier rounds') : null,
+      history.length
+        ? h(
+            'ul',
+            { class: 'rounds' },
+            history.map((round) =>
+              h(
+                'li',
+                {},
+                h(
+                  'a',
+                  {
+                    class: 'round-card',
+                    href: `#/round/${encodeURIComponent(game.id)}/${encodeURIComponent(round.id)}`,
+                  },
+                  h('span', { class: 'round-date' }, roundDate(round.finished)),
+                  h('span', { class: 'round-summary' }, roundSummary(game, round)),
+                ),
+              ),
+            ),
+          )
+        : null,
     )
 
-    update()
     show(view, [backButton()])
     keypad.setInputs(inputs)
+  }
+
+  function renderRound(game: PlayableGame, roundId: string, editing = false) {
+    const history = state.sessions[game.id]?.history ?? []
+    const round = history.find((r) => r.id === roundId)
+    if (!round) return notFound()
+    repair(round)
+
+    const { wrap, inputs } = scoreTable(game, round, editing, persist)
+    const sheetHref = `#/play/${encodeURIComponent(game.id)}`
+
+    const actions = editing
+      ? [
+          h(
+            'button',
+            {
+              type: 'button',
+              class: 'btn btn-primary',
+              onclick: () => renderRound(game, roundId),
+            },
+            'Done',
+          ),
+        ]
+      : [
+          h(
+            'button',
+            {
+              type: 'button',
+              class: 'btn btn-secondary',
+              onclick: () => renderRound(game, roundId, true),
+            },
+            'Edit',
+          ),
+          h(
+            'button',
+            {
+              type: 'button',
+              class: 'btn btn-ghost',
+              onclick: () => {
+                const session = state.sessions[game.id]
+                if (!session?.history) return
+                const index = session.history.indexOf(round)
+                session.history.splice(index, 1)
+                persist()
+                location.hash = sheetHref
+                toast('Round deleted', 'Undo', () => {
+                  const current = state.sessions[game.id]
+                  if (!current) return
+                  current.history ??= []
+                  current.history.splice(index, 0, round)
+                  persist()
+                  route()
+                })
+              },
+            },
+            'Delete round',
+          ),
+        ]
+
+    const view = h(
+      'section',
+      { class: 'sheet' },
+      h('h1', {}, game.name),
+      h('p', { class: 'sheet-description' }, `Round of ${roundDate(round.finished)}`),
+      wrap,
+      h('div', { class: 'sheet-actions' }, actions),
+    )
+
+    show(view, [backButton()])
+    keypad.setInputs(inputs)
+  }
+
+  /** A message at the bottom of the screen with one action, gone after a few seconds. */
+  function toast(message: string, action: string, onAction: () => void) {
+    doc.querySelector('.toast')?.remove()
+    const el = h(
+      'div',
+      { class: 'toast', role: 'status' },
+      h('span', {}, message),
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'toast-action',
+          onclick: () => {
+            el.remove()
+            onAction()
+          },
+        },
+        action,
+      ),
+    )
+    doc.body.append(el)
+    setTimeout(() => el.remove(), 8000)
   }
 
   // --- Game editor ---------------------------------------------------------
@@ -754,13 +923,15 @@ export function start(doc: Document = document): () => void {
   }
 
   function route() {
-    const [, view, rawId] = location.hash.replace(/^#/, '').split('/')
+    const [, view, rawId, rawRound] = location.hash.replace(/^#/, '').split('/')
     const id = rawId ? decodeURIComponent(rawId) : null
     const game = id ? findGame(id) : null
 
     switch (view) {
       case 'play':
         return game ? renderSheet(game) : notFound()
+      case 'round':
+        return game && rawRound ? renderRound(game, decodeURIComponent(rawRound)) : notFound()
       case 'setup':
         return game ? renderSetup(game) : notFound()
       case 'edit':

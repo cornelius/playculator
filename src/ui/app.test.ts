@@ -60,7 +60,10 @@ test('a game of Faraway: set up players, enter scores, see the winner', () => {
 
   const totals = [...document.querySelectorAll('.total-row .total')].map((c) => c.textContent)
   expect(totals).toEqual(['12', '16'])
-  expect(el('.results li.leader .r-name').textContent).toBe('Bo')
+  expect(el('th.player.leader .player-name').textContent).toBe('Bo')
+  const marks = [...document.querySelectorAll('.player-rank')].map((c) => c.textContent)
+  expect(marks).toEqual(['2.', '\u{1f3c6}'])
+  expect(document.querySelector('.rank-row, .results')).toBeNull()
 
   const stored = JSON.parse(localStorage.getItem('playculator:v1') ?? '{}')
   expect(stored.sessions.faraway.scores).toEqual([{ r8: '12' }, { r8: '7', r7: '9' }])
@@ -75,4 +78,70 @@ test('a custom game made in the editor appears on the home screen', () => {
   expect(location.hash).toBe('#/play/darts')
   go('#/')
   expect(el('.game-list').textContent).toContain('Darts')
+})
+
+function playFaraway(scores: string[][]) {
+  localStorage.setItem(
+    'playculator:v1',
+    JSON.stringify({
+      sessions: {
+        faraway: {
+          players: ['Ann', 'Bo'],
+          scores: scores.map((s) => Object.fromEntries(s.map((v, i) => [`r${8 - i}`, v]))),
+          tiebreaks: ['', ''],
+        },
+      },
+    }),
+  )
+  location.hash = '#/play/faraway'
+  stop = start()
+}
+
+const button = (label: string) => {
+  const found = [...document.querySelectorAll('button')].find((b) => b.textContent === label)
+  if (!found) throw new Error(`no button ${label}`)
+  return found
+}
+
+const scoreInputs = () => [...document.querySelectorAll<HTMLInputElement>('tbody .score-input')]
+
+test('a new round keeps the finished one in the history', () => {
+  playFaraway([[], []])
+  expect(button('New round').disabled).toBe(true)
+  type(scoreInputs()[0] as HTMLInputElement, '5')
+  expect(button('New round').disabled).toBe(false)
+
+  button('New round').click()
+  expect(scoreInputs().every((i) => i.value === '')).toBe(true)
+  expect(el('.rounds').textContent).toContain('Ann 5')
+  expect(el('.rounds').textContent).toContain('Bo 0')
+})
+
+test('an earlier round opens read-only and can be edited', () => {
+  playFaraway([['12'], ['7', '9']])
+  button('New round').click()
+  go(el<HTMLAnchorElement>('.round-card').getAttribute('href') ?? '')
+
+  expect(scoreInputs()).toHaveLength(0)
+  expect(el('.score-value').textContent).toBe('12')
+  button('Edit').click()
+  type(scoreInputs()[0] as HTMLInputElement, '20')
+  button('Done').click()
+
+  expect(scoreInputs()).toHaveLength(0)
+  expect(el('.total-row .total.leader').textContent).toBe('20')
+  const stored = JSON.parse(localStorage.getItem('playculator:v1') ?? '{}')
+  expect(stored.sessions.faraway.history[0].scores[0]).toEqual({ r8: '20' })
+})
+
+test('a deleted round can be brought back', () => {
+  playFaraway([['12'], ['7']])
+  button('New round').click()
+  go(el<HTMLAnchorElement>('.round-card').getAttribute('href') ?? '')
+  button('Delete round').click()
+  go('#/play/faraway')
+  expect(document.querySelector('.rounds')).toBeNull()
+
+  el<HTMLButtonElement>('.toast-action').click()
+  expect(el('.rounds').textContent).toContain('Ann 12')
 })

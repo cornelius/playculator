@@ -2,11 +2,15 @@
 
 Configurable score calculator for board and card games, built for phones at the game table, deployable as a static site on GitHub Pages.
 
-First supported game: **Faraway** (8 region cards scored from 8 down to 1, sanctuaries, ties broken by the lowest card number sum).
+Supported games:
+
+- **Faraway**: 8 region cards scored from 8 down to 1, sanctuaries, ties broken by the lowest card number sum.
+- **Ora et Labora**: goods, economic value, and one row per settlement.
 
 ## Features
 
 - Score sheet with live totals, ranking and winner highlight
+- Finished rounds are kept per game and can be viewed, corrected or deleted
 - Built-in floating number pad (no system keyboard), collapsible; player names stay visible while scrolling
 - Player names and games in progress are stored locally in the browser
 - Create your own games in the app (form or JSON import/export)
@@ -69,4 +73,4 @@ Playculator is released under the MIT License. See [LICENSE](LICENSE) for the fu
 
 ## Disclaimer
 
-Playculator is an unofficial, fan-made tool. It is not affiliated with, sponsored or endorsed by any game publisher. Faraway is a game by Johannes Goupy and Corentin Lebrat, published by Catch Up Games. Game names are trademarks of their respective owners and are used here only to identify which game a score sheet is for. Playculator contains no artwork, card data or rule text from these games; you need the original game to play.
+Playculator is an unofficial, fan-made tool. It is not affiliated with, sponsored or endorsed by any game publisher. Faraway is a game by Johannes Goupy and Corentin Lebrat, published by Catch Up Games. Ora et Labora is a game by Uwe Rosenberg, published by Lookout Games. Game names are trademarks of their respective owners and are used here only to identify which game a score sheet is for. Playculator contains no artwork, card data or rule text from these games; you need the original game to play.

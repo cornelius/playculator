@@ -1,0 +1,54 @@
+{
+  "id": "ora-et-labora",
+  "name": "Ora et Labora",
+  "description": "Each settlement gets its own row; leave rows empty for settlements you did not build.",
+  "minPlayers": 1,
+  "maxPlayers": 4,
+  "defaultPlayers": 2,
+  "winner": "highest",
+  "categories": [
+    {
+      "id": "goods",
+      "label": "Goods",
+      "hint": "Points printed on goods and coins"
+    },
+    {
+      "id": "economic",
+      "label": "Economic value",
+      "hint": "All buildings and settlements"
+    },
+    {
+      "id": "s1",
+      "label": "Settlement 1",
+      "hint": "Its dwelling value plus that of each adjacent building"
+    },
+    {
+      "id": "s2",
+      "label": "Settlement 2"
+    },
+    {
+      "id": "s3",
+      "label": "Settlement 3"
+    },
+    {
+      "id": "s4",
+      "label": "Settlement 4"
+    },
+    {
+      "id": "s5",
+      "label": "Settlement 5"
+    },
+    {
+      "id": "s6",
+      "label": "Settlement 6"
+    },
+    {
+      "id": "s7",
+      "label": "Settlement 7"
+    },
+    {
+      "id": "s8",
+      "label": "Settlement 8"
+    }
+  ]
+}

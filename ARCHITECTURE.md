@@ -17,7 +17,7 @@
 
 ## Interface
 
-`app.ts` is a hash router (`#/`, `#/setup/<id>`, `#/play/<id>`, `#/edit/<id>`) over four views that each rebuild `#app` from the state. The state is one `State` value from `storage.ts`, written back after every change.
+`app.ts` is a hash router (`#/`, `#/setup/<id>`, `#/play/<id>`, `#/round/<id>/<round>`, `#/edit/<id>`) over views that each rebuild `#app` from the state. The current round and earlier rounds share one score table, editable or read-only; finished rounds stay in the session's history (ADR 006 [round history]). The state is one `State` value from `storage.ts`, written back after every change.
 
 `keypad.ts` is the number pad. Score inputs are `inputmode="none"`, and the pad acts on `pointerdown` with the default prevented, so focus stays in the input and a touch device never opens its own keyboard.
 
