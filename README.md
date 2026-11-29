@@ -13,9 +13,8 @@ Supported games:
 - Finished rounds are kept per game and can be viewed, corrected or deleted
 - Built-in floating number pad (no system keyboard), collapsible; player names stay visible while scrolling
 - Player names and games in progress are stored locally in the browser
-- Create your own games in the app (form or JSON import/export)
 - Works offline (service worker) and can be added to the home screen
-- No server and no runtime dependencies
+- No server; no runtime code dependencies, only the bundled fonts
 
 ## Run locally
 
@@ -30,7 +29,7 @@ make dev        # http://localhost:5173
 
 ## Adding a game
 
-Add a JSON file to `games/`; every file there ships with the app:
+Games ship with the app; there is no editor in it. To ask for a game, use the [issue form](../../issues/new?template=new-game.yml) (the start screen links to it). To add one, put a JSON file in `games/`; every file there ships with the app:
 
 ```json
 {

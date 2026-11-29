@@ -22,8 +22,6 @@ export interface State {
   lastPlayers: string[]
   /** Keyed by game id. */
   sessions: Record<string, Session>
-  /** As written by the editor; normalized on use. */
-  customGames: Record<string, unknown>[]
 }
 
 /** The pull request number when running as a PR preview (ADR 003 [deployment]). */
@@ -88,7 +86,7 @@ function readSession(v: unknown): Session | null {
 
 /** Reads the stored state (ADR 005 [stored state]). Anything that fails a check is dropped. */
 export function readState(raw: string | null): State {
-  const state: State = { lastPlayers: [], sessions: dict(), customGames: [] }
+  const state: State = { lastPlayers: [], sessions: dict() }
   let s: unknown
   try {
     s = JSON.parse(raw ?? 'null')
@@ -97,7 +95,6 @@ export function readState(raw: string | null): State {
   }
   if (!isObject(s)) return state
   if (isStrings(s.lastPlayers)) state.lastPlayers = s.lastPlayers
-  if (Array.isArray(s.customGames)) state.customGames = s.customGames.filter(isObject)
   if (isObject(s.sessions)) {
     for (const [id, v] of Object.entries(s.sessions)) {
       const session = readSession(v)

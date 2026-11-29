@@ -1,6 +1,6 @@
 # ADR 005: what is kept between visits, and how it is read back
 
-**Status**: accepted
+**Status**: accepted, amended by ADR 007 [bundled games only] (no custom games)
 **Date**: 2026-11-29
 
 ## Context

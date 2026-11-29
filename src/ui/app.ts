@@ -1,15 +1,6 @@
-import {
-  type CategoryConfig,
-  categoryLines,
-  hasAnyValue,
-  normalizeGame,
-  parseCategoryLines,
-  parseValue,
-  standings,
-  type Values,
-} from '../core/scoring'
+import { type Game, hasAnyValue, parseValue, standings, type Values } from '../core/scoring'
 import { h, inputOf } from './dom'
-import { builtinGames, type PlayableGame } from './games'
+import { builtinGames } from './games'
 import { GLYPH } from './glyphs'
 import { createKeypad, type Keypad } from './keypad'
 import {
@@ -34,29 +25,16 @@ const roundDate = (iso: string) =>
 const playersLabel = (min: number, max: number) =>
   `${min === max ? min : `${min} to ${max}`} players`
 
-const TEMPLATE = {
-  name: '',
-  minPlayers: 2,
-  maxPlayers: 6,
-  winner: 'highest',
-  categories: [{ label: 'Round 1' }, { label: 'Round 2' }, { label: 'Round 3' }],
-}
+/** The form that asks for a game to be added to the bundled ones (ADR 007 [bundled games only]). */
+const SUGGEST_FORM = 'issues/new?template=new-game.yml'
 
-/** A game configuration as the editor works on it. */
-type Config = Record<string, unknown> & {
-  name?: string
-  description?: string
-  minPlayers?: number
-  maxPlayers?: number
-  winner?: string
-  categories?: CategoryConfig[]
-  tiebreaker?: { label?: string; winner?: string; hint?: string }
-}
+/** The text in the burst on the home screen; the style allows one. */
+const BURST =
+  '<svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,2 60,30 88,14 72,40 98,50 72,60 88,86 60,70 50,98 40,70 12,86 28,60 2,50 28,40 12,14 40,30"/></svg><span>Score!</span>'
 
 /**
- * Starts the app in a page laid out like index.html: a `.topbar` holding
- * `.topbar-left` and `#topbar-actions`, and a `#app` element for the views.
- * Returns a function that stops it.
+ * Starts the app in a page laid out like index.html: a `#band` header and a
+ * `#app` element for the views. Returns a function that stops it.
  */
 export function start(doc: Document = document): () => void {
   const query = <T extends Element>(selector: string): T => {
@@ -65,22 +43,26 @@ export function start(doc: Document = document): () => void {
     return found
   }
   const app = query<HTMLElement>('#app')
-  const topbar = query<HTMLElement>('.topbar')
-  const topbarActions = query<HTMLElement>('#topbar-actions')
+  const band = query<HTMLElement>('#band')
 
   const key = storageKey(location.pathname)
   const state: State = load(key)
   const persist = () => save(key, state)
-  const builtin = builtinGames()
+  const games = builtinGames()
   const keypad: Keypad = createKeypad(doc.body)
+  const repoUrl = (import.meta.env.VITE_REPO_URL ?? '').replace(/\/+$/, '')
+  const hasRepo = /^https:\/\//.test(repoUrl)
 
   const preview = previewNumber(location.pathname)
-  if (preview) query('.topbar-left').append(previewBadge(preview))
+  const badge = preview ? previewBadge(preview) : null
 
-  const resize = new ResizeObserver(() =>
-    doc.documentElement.style.setProperty('--sticky-top', `${topbar.offsetHeight}px`),
-  )
-  resize.observe(topbar)
+  const stickyTop = () =>
+    doc.documentElement.style.setProperty(
+      '--sticky-top',
+      `${band.classList.contains('band-big') ? 0 : band.offsetHeight}px`,
+    )
+  const resize = new ResizeObserver(stickyTop)
+  resize.observe(band)
 
   window.addEventListener('hashchange', route)
   route()
@@ -97,38 +79,16 @@ export function start(doc: Document = document): () => void {
 
   // --- Games ---------------------------------------------------------------
 
-  function customGames(): PlayableGame[] {
-    return state.customGames.flatMap((cfg) => {
-      const { game } = normalizeGame(cfg)
-      return game ? [{ ...game, builtin: false }] : []
-    })
-  }
-
-  function allGames(): PlayableGame[] {
-    return [...builtin, ...customGames()]
-  }
-
-  function findGame(id: string): PlayableGame | null {
-    return allGames().find((g) => g.id === id) ?? null
-  }
-
-  function storedIndex(id: string): number {
-    return state.customGames.findIndex((c) => normalizeGame(c).game?.id === id)
-  }
-
-  function rawConfig(game: PlayableGame): Config {
-    if (!game.builtin) return (state.customGames[storedIndex(game.id)] ?? {}) as Config
-    const { builtin: _, ...cfg } = game
-    return cfg as unknown as Config
+  function findGame(id: string): Game | null {
+    return games.find((g) => g.id === id) ?? null
   }
 
   // --- Chrome --------------------------------------------------------------
 
   function previewBadge(pr: string): HTMLElement {
-    const repoUrl = (import.meta.env.VITE_REPO_URL ?? '').replace(/\/+$/, '')
     const label = [h('span', { class: 'preview-word' }, 'Preview '), `#${pr}`]
     const note = 'Preview data is stored separately from the live site'
-    if (!/^https:\/\//.test(repoUrl)) {
+    if (!hasRepo) {
       return h(
         'span',
         { class: 'preview-badge', title: note, 'aria-label': `Preview of pull request #${pr}` },
@@ -150,10 +110,28 @@ export function start(doc: Document = document): () => void {
     )
   }
 
-  function show(view: HTMLElement, actions: HTMLElement[] = []) {
+  /**
+   * Shows a view under a band. The slim band holds a back button and the title and
+   * stays at the top; the big one is the home screen's poster.
+   */
+  function show(view: HTMLElement, title: string, opts: { big?: boolean; back?: boolean } = {}) {
     keypad.hide()
+    band.className = opts.big ? 'band band-big' : 'band'
+    const name = h(opts.big ? 'div' : 'h1', { class: 'band-title' }, title)
+    if (opts.big) {
+      const burst = h('div', { class: 'burst' })
+      burst.innerHTML = BURST
+      band.replaceChildren(
+        burst,
+        name,
+        h('div', { class: 'band-say' }, 'What are we playing tonight?'),
+      )
+    } else {
+      band.replaceChildren(...(opts.back === false ? [] : [backButton()]), name)
+    }
+    if (badge) band.append(badge)
+    stickyTop()
     app.replaceChildren(view)
-    topbarActions.replaceChildren(...actions)
     window.scrollTo(0, 0)
   }
 
@@ -162,13 +140,14 @@ export function start(doc: Document = document): () => void {
       'button',
       {
         type: 'button',
-        class: 'btn btn-ghost btn-small',
+        class: 'chip band-back',
+        'aria-label': 'Back',
         onclick: () => {
           if (history.length > 1) history.back()
           else location.hash = '#/'
         },
       },
-      `${GLYPH.back} Back`,
+      GLYPH.back,
     )
   }
 
@@ -178,7 +157,7 @@ export function start(doc: Document = document): () => void {
     const list = h(
       'ul',
       { class: 'game-list' },
-      allGames().map((g) => {
+      games.map((g) => {
         const session = state.sessions[g.id]
         const running = session?.scores.some((v) => hasAnyValue(g, v))
         return h(
@@ -187,14 +166,13 @@ export function start(doc: Document = document): () => void {
           h(
             'a',
             { class: 'game-card', href: `#/play/${encodeURIComponent(g.id)}` },
-            h('span', { class: 'game-name' }, g.name),
             h(
               'span',
-              { class: 'game-meta' },
-              playersLabel(g.minPlayers, g.maxPlayers),
-              running ? h('span', { class: 'badge' }, 'in progress') : null,
-              g.builtin ? null : h('span', { class: 'badge badge-muted' }, 'custom'),
+              { class: 'game-text' },
+              h('span', { class: 'game-name' }, g.name),
+              h('span', { class: 'game-meta' }, playersLabel(g.minPlayers, g.maxPlayers)),
             ),
+            running ? h('span', { class: 'stamp' }, 'Playing') : null,
           ),
         )
       }),
@@ -206,7 +184,18 @@ export function start(doc: Document = document): () => void {
         { class: 'home' },
         h('h1', {}, 'Choose a game'),
         list,
-        h('a', { class: 'btn btn-secondary btn-block', href: '#/edit' }, '+ Create custom game'),
+        hasRepo
+          ? h(
+              'a',
+              {
+                class: 'btn btn-block',
+                href: `${repoUrl}/${SUGGEST_FORM}`,
+                target: '_blank',
+                rel: 'noopener',
+              },
+              `Suggest a game ${GLYPH.external}`,
+            )
+          : null,
         h(
           'p',
           { class: 'disclaimer' },
@@ -215,12 +204,14 @@ export function start(doc: Document = document): () => void {
             'the game a score sheet is meant for.',
         ),
       ),
+      'Playculator',
+      { big: true },
     )
   }
 
   // --- Player setup --------------------------------------------------------
 
-  function renderSetup(game: PlayableGame) {
+  function renderSetup(game: Game) {
     const session = state.sessions[game.id]
     const initial = session ? session.players : state.lastPlayers
     let count = Math.min(
@@ -266,8 +257,7 @@ export function start(doc: Document = document): () => void {
           location.hash = `#/play/${encodeURIComponent(game.id)}`
         },
       },
-      h('h1', {}, game.name),
-      h('p', { class: 'muted' }, 'Who is playing?'),
+      h('h2', {}, 'Who is playing?'),
       h('div', { class: 'stepper' }, minus, countLabel, plus),
       fields,
       h('button', { type: 'submit', class: 'btn btn-primary btn-block' }, 'Start'),
@@ -316,7 +306,7 @@ export function start(doc: Document = document): () => void {
     })
 
     draw()
-    show(form, [backButton()])
+    show(form, game.name)
   }
 
   // --- Score sheet ---------------------------------------------------------
@@ -334,7 +324,7 @@ export function start(doc: Document = document): () => void {
     sheet.tiebreaks = sheet.players.map((_, i) => sheet.tiebreaks[i] ?? '')
   }
 
-  function started(game: PlayableGame, sheet: Scores): boolean {
+  function started(game: Game, sheet: Scores): boolean {
     return (
       sheet.scores.some((v) => hasAnyValue(game, v)) ||
       sheet.tiebreaks.some((v) => parseValue(v) !== null)
@@ -346,7 +336,7 @@ export function start(doc: Document = document): () => void {
    * keystroke; otherwise it shows the values as text.
    */
   function scoreTable(
-    game: PlayableGame,
+    game: Game,
     sheet: Scores,
     editable: boolean,
     onChange: () => void = () => {},
@@ -391,6 +381,7 @@ export function start(doc: Document = document): () => void {
       return input
     }
 
+    const cols = sheet.players.map(() => h('col', {}))
     const rankMarks = sheet.players.map(() => h('span', { class: 'player-rank' }))
     const playerCells = sheet.players.map((p, i) =>
       h(
@@ -481,6 +472,7 @@ export function start(doc: Document = document): () => void {
         total.classList.toggle('leader', leader)
         mark.textContent = !scored ? '' : leader ? GLYPH.trophy : `${row.rank}.`
         playerCells[row.index]?.classList.toggle('leader', leader)
+        cols[row.index]?.classList.toggle('leader', leader)
       }
     }
     update()
@@ -488,12 +480,7 @@ export function start(doc: Document = document): () => void {
     const table = h(
       'table',
       { class: `score-table players-${n}` },
-      h(
-        'colgroup',
-        {},
-        h('col', { class: 'col-label' }),
-        sheet.players.map(() => h('col', {})),
-      ),
+      h('colgroup', {}, h('col', { class: 'col-label' }), cols),
       h('thead', {}, head),
       h('tbody', {}, rows),
       h('tfoot', {}, foot),
@@ -506,17 +493,33 @@ export function start(doc: Document = document): () => void {
     return { wrap, inputs }
   }
 
-  /** "Bo 19, Ann 16, Cleo 0", best first, with the winner marked. */
-  function roundSummary(game: PlayableGame, round: Round): string {
-    return standings(game, round.scores, round.tiebreaks)
-      .sort((a, b) => a.rank - b.rank || a.index - b.index)
-      .map(
-        (r) => `${r.rank === 1 ? `${GLYPH.trophy} ` : ''}${round.players[r.index]} ${fmt(r.total)}`,
-      )
-      .join(', ')
+  /** The winners ("Bo 19") and the others ("Ann 16, Cleo 0"), best first. */
+  function roundSummary(game: Game, round: Round): HTMLElement[] {
+    const rows = standings(game, round.scores, round.tiebreaks).sort(
+      (a, b) => a.rank - b.rank || a.index - b.index,
+    )
+    const label = (r: (typeof rows)[number]) => `${round.players[r.index]} ${fmt(r.total)}`
+    return [
+      h(
+        'span',
+        { class: 'round-winner' },
+        `${GLYPH.trophy} ${rows
+          .filter((r) => r.rank === 1)
+          .map(label)
+          .join(', ')}`,
+      ),
+      h(
+        'span',
+        { class: 'round-others' },
+        rows
+          .filter((r) => r.rank !== 1)
+          .map(label)
+          .join(', '),
+      ),
+    ]
   }
 
-  function renderSheet(game: PlayableGame) {
+  function renderSheet(game: Game) {
     const stored = state.sessions[game.id]
     const n = stored?.players.length ?? 0
     // The game's player limits may have been edited since the session started.
@@ -531,7 +534,7 @@ export function start(doc: Document = document): () => void {
       'button',
       {
         type: 'button',
-        class: 'btn btn-secondary',
+        class: 'btn btn-primary',
         disabled: !started(game, session),
         onclick: () => {
           const round: Round = {
@@ -560,23 +563,13 @@ export function start(doc: Document = document): () => void {
     const view = h(
       'section',
       { class: 'sheet' },
-      h('h1', {}, game.name),
       game.description ? h('p', { class: 'sheet-description' }, game.description) : null,
       wrap,
       h(
         'div',
         { class: 'sheet-actions' },
         newRound,
-        h(
-          'a',
-          { class: 'btn btn-secondary', href: `#/setup/${encodeURIComponent(game.id)}` },
-          'Change players',
-        ),
-        h(
-          'a',
-          { class: 'btn btn-ghost', href: `#/edit/${encodeURIComponent(game.id)}` },
-          game.builtin ? 'Use as template' : 'Edit game',
-        ),
+        h('a', { class: 'btn', href: `#/setup/${encodeURIComponent(game.id)}` }, 'Players'),
       ),
       history.length ? h('h2', {}, 'Earlier rounds') : null,
       history.length
@@ -594,7 +587,7 @@ export function start(doc: Document = document): () => void {
                     href: `#/round/${encodeURIComponent(game.id)}/${encodeURIComponent(round.id)}`,
                   },
                   h('span', { class: 'round-date' }, roundDate(round.finished)),
-                  h('span', { class: 'round-summary' }, roundSummary(game, round)),
+                  roundSummary(game, round),
                 ),
               ),
             ),
@@ -602,11 +595,11 @@ export function start(doc: Document = document): () => void {
         : null,
     )
 
-    show(view, [backButton()])
+    show(view, game.name)
     keypad.setInputs(inputs)
   }
 
-  function renderRound(game: PlayableGame, roundId: string, editing = false) {
+  function renderRound(game: Game, roundId: string, editing = false) {
     const history = state.sessions[game.id]?.history ?? []
     const round = history.find((r) => r.id === roundId)
     if (!round) return notFound()
@@ -632,7 +625,7 @@ export function start(doc: Document = document): () => void {
             'button',
             {
               type: 'button',
-              class: 'btn btn-secondary',
+              class: 'btn',
               onclick: () => renderRound(game, roundId, true),
             },
             'Edit',
@@ -641,7 +634,7 @@ export function start(doc: Document = document): () => void {
             'button',
             {
               type: 'button',
-              class: 'btn btn-ghost',
+              class: 'btn btn-danger',
               onclick: () => {
                 const session = state.sessions[game.id]
                 if (!session?.history) return
@@ -666,13 +659,12 @@ export function start(doc: Document = document): () => void {
     const view = h(
       'section',
       { class: 'sheet' },
-      h('h1', {}, game.name),
-      h('p', { class: 'sheet-description' }, `Round of ${roundDate(round.finished)}`),
+      h('h2', { class: 'round-title' }, `Round of ${roundDate(round.finished)}`),
       wrap,
       h('div', { class: 'sheet-actions' }, actions),
     )
 
-    show(view, [backButton()])
+    show(view, game.name)
     keypad.setInputs(inputs)
   }
 
@@ -687,7 +679,7 @@ export function start(doc: Document = document): () => void {
         'button',
         {
           type: 'button',
-          class: 'toast-action',
+          class: 'btn toast-action',
           onclick: () => {
             el.remove()
             onAction()
@@ -700,215 +692,6 @@ export function start(doc: Document = document): () => void {
     setTimeout(() => el.remove(), 8000)
   }
 
-  // --- Game editor ---------------------------------------------------------
-
-  function renderEditor(game: PlayableGame | null) {
-    // Editing a builtin game creates a custom copy.
-    const editing = game && !game.builtin ? game : null
-    const base: Config = structuredClone(game ? rawConfig(game) : TEMPLATE)
-    if (game?.builtin) {
-      base.name = `${base.name} (copy)`
-      delete base.id
-    }
-
-    const errorBox = h('div', { class: 'errors', role: 'alert' })
-    const field = (label: string, input: HTMLElement, help?: string) =>
-      h(
-        'label',
-        { class: 'field' },
-        h('span', {}, label),
-        input,
-        help ? h('small', {}, help) : null,
-      )
-    const select = (options: [string, string][], value: string | undefined) => {
-      const s = h(
-        'select',
-        {},
-        options.map(([v, label]) => h('option', { value: v }, label)),
-      )
-      s.value = value === 'lowest' ? 'lowest' : 'highest'
-      return s
-    }
-    const players = (value: number) =>
-      h('input', {
-        type: 'number',
-        inputmode: 'numeric',
-        min: '1',
-        max: '20',
-        value: String(value),
-      })
-
-    const nameIn = h('input', {
-      type: 'text',
-      value: base.name ?? '',
-      required: true,
-      maxlength: '40',
-    })
-    const descIn = h('input', { type: 'text', value: base.description ?? '' })
-    const minIn = players(base.minPlayers ?? 1)
-    const maxIn = players(base.maxPlayers ?? 8)
-    const winnerIn = select(
-      [
-        ['highest', 'Highest score wins'],
-        ['lowest', 'Lowest score wins'],
-      ],
-      base.winner,
-    )
-    const catIn = h('textarea', { rows: '8', spellcheck: 'false' })
-    catIn.value = categoryLines(base.categories ?? [])
-    const tbLabelIn = h('input', {
-      type: 'text',
-      value: base.tiebreaker?.label ?? '',
-      placeholder: 'optional',
-    })
-    const tbWinnerIn = select(
-      [
-        ['highest', 'Higher value wins'],
-        ['lowest', 'Lower value wins'],
-      ],
-      base.tiebreaker?.winner,
-    )
-    const jsonIn = h('textarea', { rows: '12', spellcheck: 'false', class: 'mono' })
-
-    function formToConfig(): Config {
-      // An existing category with the same label keeps its id and extra fields;
-      // each is matched at most once, so repeated labels keep their own ids.
-      const unused = [...(base.categories ?? [])]
-      const categories = parseCategoryLines(catIn.value).map((c) => {
-        const idx = unused.findIndex((o) => o.label === c.label)
-        if (idx === -1) return c
-        const [prev] = unused.splice(idx, 1)
-        return { ...prev, label: c.label, multiplier: c.multiplier, hint: c.hint }
-      })
-      const cfg: Config = {
-        ...base,
-        name: nameIn.value.trim(),
-        description: descIn.value.trim() || undefined,
-        minPlayers: Number.parseInt(minIn.value, 10),
-        maxPlayers: Number.parseInt(maxIn.value, 10),
-        winner: winnerIn.value,
-        categories,
-      }
-      if (tbLabelIn.value.trim()) {
-        cfg.tiebreaker = {
-          ...base.tiebreaker,
-          label: tbLabelIn.value.trim(),
-          winner: tbWinnerIn.value,
-        }
-      } else delete cfg.tiebreaker
-      return JSON.parse(JSON.stringify(cfg))
-    }
-
-    function showErrors(...content: (Node | string)[]) {
-      errorBox.replaceChildren(...content)
-      errorBox.scrollIntoView({ behavior: 'smooth', block: 'center' })
-    }
-
-    function store(cfg: unknown) {
-      const { game: norm, errors } = normalizeGame(cfg)
-      if (!norm) {
-        showErrors(
-          h(
-            'ul',
-            {},
-            errors.map((e) => h('li', {}, e)),
-          ),
-        )
-        return
-      }
-      let id = editing ? editing.id : norm.id
-      if (!editing) {
-        const taken = new Set(allGames().map((g) => g.id))
-        const b = id
-        for (let i = 2; taken.has(id); i++) id = `${b}-${i}`
-      }
-      const stored = { ...(cfg as Config), id }
-      if (editing) state.customGames[storedIndex(editing.id)] = stored
-      else state.customGames.push(stored)
-      persist()
-      location.hash = `#/play/${encodeURIComponent(id)}`
-    }
-
-    const form = h(
-      'form',
-      {
-        class: 'editor',
-        onsubmit: (e: Event) => {
-          e.preventDefault()
-          store(formToConfig())
-        },
-      },
-      h('h1', {}, editing ? 'Edit game' : 'New game'),
-      errorBox,
-      field('Name', nameIn),
-      field('Description', descIn, 'Shown above the score sheet.'),
-      h('div', { class: 'field-row' }, field('Min. players', minIn), field('Max. players', maxIn)),
-      field('Winner', winnerIn),
-      field(
-        'Categories',
-        catIn,
-        'One per line. Optionally with factor and hint: "Gold; 3; per coin". A negative factor subtracts points: "Penalties; -1".',
-      ),
-      h(
-        'div',
-        { class: 'field-row' },
-        field('Tiebreaker', tbLabelIn),
-        field('Tiebreaker winner', tbWinnerIn),
-      ),
-      h('button', { type: 'submit', class: 'btn btn-primary btn-block' }, 'Save'),
-      h(
-        'details',
-        {
-          class: 'json',
-          ontoggle: (e: Event) => {
-            if ((e.target as HTMLDetailsElement).open) {
-              jsonIn.value = JSON.stringify(formToConfig(), null, 2)
-            }
-          },
-        },
-        h('summary', {}, 'Show / import JSON'),
-        h('p', { class: 'muted' }, 'Copy to share, or paste a configuration.'),
-        jsonIn,
-        h(
-          'button',
-          {
-            type: 'button',
-            class: 'btn btn-secondary btn-block',
-            onclick: () => {
-              try {
-                store(JSON.parse(jsonIn.value))
-              } catch (err) {
-                showErrors(`Invalid JSON: ${(err as Error).message}`)
-              }
-            },
-          },
-          'Save JSON',
-        ),
-      ),
-      editing
-        ? h(
-            'button',
-            {
-              type: 'button',
-              class: 'btn btn-danger btn-block',
-              onclick: () => {
-                if (!confirm(`Really delete "${editing.name}"?`)) return
-                state.customGames = state.customGames.filter(
-                  (c) => normalizeGame(c).game?.id !== editing.id,
-                )
-                delete state.sessions[editing.id]
-                persist()
-                location.hash = '#/'
-              },
-            },
-            'Delete game',
-          )
-        : null,
-    )
-
-    show(form, [backButton()])
-  }
-
   // --- Router --------------------------------------------------------------
 
   function notFound() {
@@ -919,6 +702,8 @@ export function start(doc: Document = document): () => void {
         h('h1', {}, 'Game not found'),
         h('a', { class: 'btn btn-primary', href: '#/' }, 'Back to overview'),
       ),
+      'Playculator',
+      { back: false },
     )
   }
 
@@ -934,8 +719,6 @@ export function start(doc: Document = document): () => void {
         return game && rawRound ? renderRound(game, decodeURIComponent(rawRound)) : notFound()
       case 'setup':
         return game ? renderSetup(game) : notFound()
-      case 'edit':
-        return id && !game ? notFound() : renderEditor(game)
       default:
         return renderHome()
     }

@@ -42,6 +42,6 @@ make preview                    # serve the production build
 
 ## Tests
 
-Unit tests sit beside the code as `*.test.ts`. `src/core/scoring.test.ts` covers scoring and the game format, `src/ui/games.test.ts` checks every file in `games/` is a valid game, `src/ui/storage.test.ts` the stored-state checks, and `src/ui/app.test.ts` drives the real interface under happy-dom through setup, scoring, round history and the editor.
+Unit tests sit beside the code as `*.test.ts`. `src/core/scoring.test.ts` covers scoring and the game format, `src/ui/games.test.ts` checks every file in `games/` is a valid game, `src/ui/storage.test.ts` the stored-state checks, and `src/ui/app.test.ts` drives the real interface under happy-dom through setup, scoring, round history and the link for suggesting a game.
 
 Layout is checked by screenshotting `make preview` with headless Chrome at a phone width, not by reasoning about the CSS. Headless Chrome will not lay out narrower than 500px, so put the page in a 390px iframe.

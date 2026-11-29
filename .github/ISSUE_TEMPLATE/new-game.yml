@@ -1,0 +1,51 @@
+name: Suggest a game
+description: Ask for a score sheet for a game that Playculator does not have yet.
+title: "Add a score sheet for "
+labels: ["game"]
+body:
+  - type: markdown
+    attributes:
+      value: Tell us how the game is scored. We turn it into a score sheet that ships with the app.
+  - type: input
+    id: name
+    attributes:
+      label: Game
+      description: Its name, and the publisher if you know it.
+    validations:
+      required: true
+  - type: input
+    id: players
+    attributes:
+      label: Number of players
+      placeholder: 2 to 4
+    validations:
+      required: true
+  - type: dropdown
+    id: winner
+    attributes:
+      label: Who wins
+      options:
+        - Highest score
+        - Lowest score
+    validations:
+      required: true
+  - type: textarea
+    id: categories
+    attributes:
+      label: Rows on the score sheet
+      description: One per line, in the order they are scored. Note anything that counts more than once, counts against you, or needs an explanation while entering it.
+      placeholder: |
+        Gold, 3 points per coin
+        Buildings
+        Penalties, subtracted
+    validations:
+      required: true
+  - type: input
+    id: tiebreaker
+    attributes:
+      label: Tiebreaker
+      description: What decides a tie, if anything, and whether more or less wins.
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else

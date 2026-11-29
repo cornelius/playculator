@@ -17,7 +17,8 @@ function serviceWorker(): Plugin {
     async generateBundle(_options, bundle) {
       const publicFiles = (await readdir(resolve(root, 'public'))).filter((f) => !f.startsWith('.'))
       const files = [...Object.keys(bundle), ...publicFiles]
-        .filter((f) => !f.endsWith('.map'))
+        // Every browser with service workers reads woff2; the .woff fallbacks are not precached.
+        .filter((f) => !f.endsWith('.map') && !f.endsWith('.woff'))
         .sort()
       const precache = ['./', ...files]
       const version = createHash('sha256').update(precache.join('\n')).digest('hex').slice(0, 12)

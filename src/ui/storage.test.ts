@@ -8,12 +8,10 @@ describe('readState', () => {
       sessions: {
         faraway: { players: ['Ann', 'Bo'], scores: [{ r8: '3' }, {}], tiebreaks: ['', ''] },
       },
-      customGames: [{ name: 'Mine', categories: [{ label: 'A' }] }],
     }
     const state = readState(JSON.stringify(stored))
     expect(state.lastPlayers).toEqual(['Ann', 'Bo'])
     expect(state.sessions.faraway?.scores[0]?.r8).toBe('3')
-    expect(state.customGames).toHaveLength(1)
   })
 
   test('drops a session that fails a check and keeps the others', () => {
@@ -49,7 +47,7 @@ describe('readState', () => {
 
   test('falls back to an empty state on anything else', () => {
     for (const raw of [null, '', 'not json', '42', '[]']) {
-      expect(readState(raw)).toMatchObject({ lastPlayers: [], customGames: [] })
+      expect(readState(raw)).toMatchObject({ lastPlayers: [] })
     }
   })
 

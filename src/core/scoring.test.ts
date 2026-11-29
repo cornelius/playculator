@@ -1,10 +1,8 @@
 import { describe, expect, test } from 'vitest'
 import farawayConfig from '../../games/faraway.json'
 import {
-  categoryLines,
   type Game,
   normalizeGame,
-  parseCategoryLines,
   parseValue,
   playerTotal,
   standings,
@@ -69,17 +67,6 @@ test('normalizeGame reports errors and dedupes ids', () => {
   expect(g.categories.map((c) => c.id)).toEqual(['a', 'a-2'])
 })
 
-test('category line format round-trips', () => {
-  const lines = 'Gold; 3; per coin\nPenalties; -1\nRound 1'
-  const cats = parseCategoryLines(lines)
-  expect(cats).toEqual([
-    { label: 'Gold', multiplier: 3, hint: 'per coin' },
-    { label: 'Penalties', multiplier: -1 },
-    { label: 'Round 1' },
-  ])
-  expect(categoryLines(cats)).toBe(lines)
-})
-
 test('invalid tiebreaker winner is rejected, omitted defaults to highest', () => {
   const base = { name: 'X', categories: [{ label: 'A' }] }
   expect(
@@ -88,8 +75,7 @@ test('invalid tiebreaker winner is rejected, omitted defaults to highest', () =>
   expect(game({ ...base, tiebreaker: { label: 'T' } }).tiebreaker?.winner).toBe('highest')
 })
 
-test('invalid factor in category line is rejected', () => {
-  const cats = parseCategoryLines('Gold; abc')
-  expect(normalizeGame({ name: 'X', categories: cats }).errors.length).toBeGreaterThan(0)
-  expect(parseCategoryLines('Gold; ; per coin')).toEqual([{ label: 'Gold', hint: 'per coin' }])
+test('an invalid factor is rejected', () => {
+  const categories = [{ label: 'Gold', multiplier: 'abc' }]
+  expect(normalizeGame({ name: 'X', categories }).errors.length).toBeGreaterThan(0)
 })

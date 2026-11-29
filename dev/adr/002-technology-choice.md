@@ -11,7 +11,7 @@ The first version was plain JavaScript with no build step. By then it had a data
 
 ## Decision
 
-A static web page: TypeScript compiled by Vite, no UI framework, no runtime dependencies. Tests run in Vitest, with happy-dom for the interface. Biome formats and lints, pnpm manages dependencies, mise pins Node and pnpm, and CI takes its versions from `mise.toml`. Deployment is a build of static files on GitHub Pages.
+A static web page: TypeScript compiled by Vite, no UI framework, no runtime code dependencies. Tests run in Vitest, with happy-dom for the interface. Biome formats and lints, pnpm manages dependencies, mise pins Node and pnpm, and CI takes its versions from `mise.toml`. Deployment is a build of static files on GitHub Pages.
 
 ## Rationale
 
@@ -27,4 +27,4 @@ Types earn the build step on the data model: a game as written in a file and a g
 
 ## Consequences
 
-Nothing installed is in the runtime path; every dependency is a build or test tool, replaceable without touching app code. Asset names carry content hashes, which is why the service worker's file list has to be generated (ADR 004 [offline]).
+No installed code is in the runtime path; every code dependency is a build or test tool, replaceable without touching app code. The fonts are the one exception, and they are files, not code (ADR 008 [visual design]). Asset names carry content hashes, which is why the service worker's file list has to be generated (ADR 004 [offline]).

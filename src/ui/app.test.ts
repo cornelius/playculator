@@ -69,15 +69,11 @@ test('a game of Faraway: set up players, enter scores, see the winner', () => {
   expect(stored.sessions.faraway.scores).toEqual([{ r8: '12' }, { r8: '7', r7: '9' }])
 })
 
-test('a custom game made in the editor appears on the home screen', () => {
+test('new games are suggested through the issue form, not made in the app', () => {
   stop = start()
-  go('#/edit')
-  type(el<HTMLInputElement>('form.editor input[type=text]'), 'Darts')
-  el<HTMLTextAreaElement>('form.editor textarea').value = 'Round 1\nRound 2; 2'
-  el<HTMLFormElement>('form.editor').requestSubmit()
-  expect(location.hash).toBe('#/play/darts')
-  go('#/')
-  expect(el('.game-list').textContent).toContain('Darts')
+  const link = el<HTMLAnchorElement>('a[href$="issues/new?template=new-game.yml"]')
+  expect(link.textContent).toContain('Suggest a game')
+  expect(document.querySelector('a[href^="#/edit"]')).toBeNull()
 })
 
 function playFaraway(scores: string[][]) {

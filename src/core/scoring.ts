@@ -36,7 +36,7 @@ export interface Standing {
   rank: number
 }
 
-/** A category as written in a game file or the editor, before normalizing. */
+/** A category as written in a game file, before normalizing. */
 export interface CategoryConfig {
   id?: string
   label: string
@@ -208,41 +208,4 @@ export function standings(game: Game, scores: Values[], tiebreaks: string[] = []
     row.rank = prev && compare(prev, row) === 0 ? prev.rank : i + 1
   })
   return rows
-}
-
-/**
- * Parses the line format of the game editor:
- *   "Label"            multiplier 1
- *   "Label; 3"         multiplier 3
- *   "Label; -1"        subtracts
- *   "Label; 1; hint"
- * An invalid factor is kept as written, so that normalizeGame rejects it.
- */
-export function parseCategoryLines(input: string): CategoryConfig[] {
-  return input
-    .split('\n')
-    .map((l) => l.trim())
-    .filter(Boolean)
-    .map((line) => {
-      const [label = '', mult = '', ...hint] = line.split(';').map((p) => p.trim())
-      const cat: CategoryConfig = { label }
-      const m = parseValue(mult)
-      if (m !== null && m !== 1) cat.multiplier = m
-      else if (m === null && mult) cat.multiplier = mult
-      if (hint.join(';')) cat.hint = hint.join('; ')
-      return cat
-    })
-}
-
-/** Inverse of parseCategoryLines. */
-export function categoryLines(categories: CategoryConfig[]): string {
-  return categories
-    .map((c) => {
-      const parts = [c.label]
-      const m = c.multiplier ?? 1
-      if (m !== 1 || c.hint) parts.push(String(m))
-      if (c.hint) parts.push(c.hint)
-      return parts.join('; ')
-    })
-    .join('\n')
 }
