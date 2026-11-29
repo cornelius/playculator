@@ -1,5 +1,5 @@
 /* The look: flat primary colours, thick black lines, a loud condensed sans for
-   headings and numbers, an elegant serif for what is read (ADR 008 [visual design]). */
+   headings and numbers, a plain grotesque for what is read (ADR 008 [visual design]). */
 
 :root {
   --red: #e2231a;
@@ -12,7 +12,7 @@
   --faint: #bbbbbb;
   --rule: #dddddd;
   --loud: "Anton", Impact, "Arial Narrow", sans-serif;
-  --suit: "Libre Caslon Text", Georgia, serif;
+  --suit: "Archivo", system-ui, sans-serif;
   --dots-red: radial-gradient(circle, var(--red) 1.3px, transparent 1.6px) 0 0 / 7px 7px;
   --dots-blue: radial-gradient(circle, #c4d7f0 1.2px, transparent 1.5px) 0 0 / 8px 8px;
   color-scheme: light;
@@ -77,11 +77,12 @@ main > form > h2:first-child {
 
 .band-title {
   min-width: 0;
+  height: 44px;
   margin: 0;
-  padding: 0.2rem 0.6rem 0;
+  padding: 0 0.6rem;
   background: var(--paper);
   border: 3px solid var(--black);
-  font: 26px / 1.1 var(--loud);
+  font: 26px / 38px var(--loud);
   text-transform: uppercase;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -94,8 +95,8 @@ main > form > h2:first-child {
   align-items: center;
   justify-content: center;
   flex: none;
-  min-width: 40px;
-  min-height: 40px;
+  min-width: 44px;
+  height: 44px;
   padding: 0 0.5rem;
   background: var(--paper);
   border: 3px solid var(--black);
@@ -121,7 +122,10 @@ main > form > h2:first-child {
 
 .band-big .band-title {
   display: inline-block;
+  height: auto;
+  padding-top: 0.2rem;
   font-size: 38px;
+  line-height: 1.1;
   max-width: calc(100% - 90px);
 }
 
@@ -192,7 +196,8 @@ main > form > h2:first-child {
 }
 
 .btn:disabled {
-  opacity: 0.35;
+  border-color: var(--faint);
+  color: var(--faint);
   cursor: default;
 }
 
@@ -203,6 +208,13 @@ main > form > h2:first-child {
 
 .btn-primary:active {
   background: var(--black);
+}
+
+/* Full blue even while disabled, so nothing shows through; the border says it is off. */
+.btn-primary:disabled {
+  border-color: var(--faint);
+  background: var(--blue);
+  color: var(--paper);
 }
 
 .btn-danger {
@@ -336,8 +348,11 @@ input {
 /* Score sheet: a paper pad with clear boxes. -------------------------------- */
 
 .sheet-description {
+  width: fit-content;
   margin: 0 0 0.75rem;
-  color: var(--muted);
+  padding: 0.3rem 0.6rem;
+  background: var(--paper);
+  border: 3px solid var(--black);
   font-size: 14px;
   font-style: italic;
 }
@@ -395,6 +410,16 @@ input {
   z-index: 2;
   background: var(--paper);
   border-bottom: 3px solid var(--black);
+}
+
+.score-table th.corner {
+  padding: 0 0.4rem 0.45rem 0.6rem;
+  vertical-align: bottom;
+  text-align: left;
+  color: var(--muted);
+  font: 14px var(--loud);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
 }
 
 .score-table th.player {

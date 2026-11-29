@@ -260,7 +260,11 @@ export function start(doc: Document = document): () => void {
       h('h2', {}, 'Who is playing?'),
       h('div', { class: 'stepper' }, minus, countLabel, plus),
       fields,
-      h('button', { type: 'submit', class: 'btn btn-primary btn-block' }, 'Start'),
+      h(
+        'button',
+        { type: 'submit', class: 'btn btn-primary btn-block' },
+        session ? 'Save' : 'Start',
+      ),
     )
 
     function draw() {
@@ -391,7 +395,7 @@ export function start(doc: Document = document): () => void {
         h('span', { class: 'player-name' }, p),
       ),
     )
-    const head = h('tr', {}, h('th', { class: 'corner', scope: 'col' }, ''), playerCells)
+    const head = h('tr', {}, h('th', { class: 'corner', scope: 'col' }, 'Player'), playerCells)
 
     const rows = game.categories.map((cat) =>
       h(
@@ -569,7 +573,7 @@ export function start(doc: Document = document): () => void {
         'div',
         { class: 'sheet-actions' },
         newRound,
-        h('a', { class: 'btn', href: `#/setup/${encodeURIComponent(game.id)}` }, 'Players'),
+        h('a', { class: 'btn', href: `#/setup/${encodeURIComponent(game.id)}` }, 'Change players'),
       ),
       history.length ? h('h2', {}, 'Earlier rounds') : null,
       history.length
