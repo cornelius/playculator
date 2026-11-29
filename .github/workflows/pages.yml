@@ -29,6 +29,8 @@ jobs:
       - run: node --test
       - name: Assemble site
         run: ./scripts/build-site.sh _site
+        env:
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
       - uses: JamesIves/github-pages-deploy-action@v4
         with:
           folder: _site
