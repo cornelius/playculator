@@ -121,11 +121,7 @@ export function start(doc: Document = document): () => void {
     if (opts.big) {
       const burst = h('div', { class: 'burst' })
       burst.innerHTML = BURST
-      band.replaceChildren(
-        burst,
-        name,
-        h('div', { class: 'band-say' }, 'What are we playing tonight?'),
-      )
+      band.replaceChildren(burst, name, h('div', { class: 'band-say' }, 'Game over. Who won?'))
     } else {
       band.replaceChildren(...(opts.back === false ? [] : [backButton()]), name)
     }
