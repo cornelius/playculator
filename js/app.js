@@ -6,12 +6,17 @@ import {
   parseCategoryLines,
   categoryLines,
 } from './scoring.js';
+import { createKeypad } from './keypad.js';
 
 // ---------------------------------------------------------------------------
 // Storage
 // ---------------------------------------------------------------------------
 
-const STORAGE_KEY = 'playculator:v1';
+// PR previews (/pr-preview/pr-<n>/) share the origin – and so localStorage – with the live
+// site. Give each preview its own key so it can never read or overwrite the live data.
+const previewMatch = location.pathname.match(/\/pr-preview\/pr-(\d+)\//);
+const PREVIEW_PR = previewMatch ? previewMatch[1] : null;
+const STORAGE_KEY = PREVIEW_PR ? `playculator:v1:preview:pr-${PREVIEW_PR}` : 'playculator:v1';
 
 // Dictionaries keyed by user-controlled ids (game ids, category ids) use a null
 // prototype, so ids like "constructor" or "__proto__" behave like any other key.
@@ -109,8 +114,41 @@ function h(tag, attrs = {}, ...children) {
 
 const app = document.getElementById('app');
 const topbarActions = document.getElementById('topbar-actions');
+const topbar = document.querySelector('.topbar');
+if (PREVIEW_PR) {
+  // The badge sits next to (not inside) the home link and links to the pull request
+  // when the deploy recorded the repository URL.
+  const repoUrl = document.querySelector('meta[name="playculator:repo-url"]')?.content.replace(/\/+$/, '');
+  // "Preview" is hidden on very narrow screens; the accessible name stays complete.
+  const label = [h('span', { class: 'preview-word' }, 'Preview '), `#${PREVIEW_PR}`];
+  const note = 'Preview data is stored separately from the live site';
+  topbar.querySelector('.topbar-left').append(
+    /^https:\/\//.test(repoUrl || '')
+      ? h(
+          'a',
+          {
+            class: 'preview-badge',
+            href: `${repoUrl}/pull/${PREVIEW_PR}`,
+            target: '_blank',
+            rel: 'noopener',
+            title: `Open pull request #${PREVIEW_PR}. ${note}.`,
+            'aria-label': `Preview of pull request #${PREVIEW_PR} – open pull request`,
+          },
+          label,
+          ' ↗',
+        )
+      : h('span', { class: 'preview-badge', title: note, 'aria-label': `Preview of pull request #${PREVIEW_PR}` }, label),
+  );
+}
+const keypad = createKeypad();
+
+// Sticky table headers sit right below the (sticky) top bar.
+new ResizeObserver(() =>
+  document.documentElement.style.setProperty('--sticky-top', `${topbar.offsetHeight}px`),
+).observe(topbar);
 
 function mount(view, actions = []) {
+  keypad.hide();
   app.replaceChildren(view);
   topbarActions.replaceChildren(...actions);
   window.scrollTo(0, 0);
@@ -273,15 +311,12 @@ function renderSheet(game) {
   session.scores = session.players.map((_, i) => dict(session.scores?.[i]));
   session.tiebreaks = session.players.map((_, i) => session.tiebreaks?.[i] ?? '');
 
-  const hintBar = h('div', { class: 'hint-bar' }, game.description || 'Enter scores');
-  const defaultHint = hintBar.textContent;
+  const description = game.description ? h('p', { class: 'sheet-description' }, game.description) : null;
   const inputs = [];
 
-  function numberInput(value, { negative, onValue, hint, label }) {
+  function numberInput(value, { negative, onValue, title, hint, label }) {
     const input = h('input', {
       type: 'text',
-      inputmode: negative ? 'text' : 'decimal',
-      pattern: negative ? null : '[0-9]*[.,]?[0-9]*',
       class: 'score-input',
       value: value ?? '',
       autocomplete: 'off',
@@ -293,15 +328,6 @@ function renderSheet(game) {
         onValue(v);
         update();
       },
-      onfocus: (e) => {
-        hintBar.textContent = hint || defaultHint;
-        hintBar.classList.toggle('active', Boolean(hint));
-        e.target.select();
-      },
-      onblur: () => {
-        hintBar.textContent = defaultHint;
-        hintBar.classList.remove('active');
-      },
       onkeydown: (e) => {
         if (e.key !== 'Enter') return;
         e.preventDefault();
@@ -310,6 +336,7 @@ function renderSheet(game) {
         next ? next.focus() : e.target.blur();
       },
     });
+    keypad.attach(input, { negative, title, hint });
     inputs.push(input);
     return input;
   }
@@ -318,7 +345,7 @@ function renderSheet(game) {
     'tr',
     {},
     h('th', { class: 'corner', scope: 'col' }, ''),
-    session.players.map((p) => h('th', { scope: 'col', class: 'player' }, p)),
+    session.players.map((p) => h('th', { scope: 'col', class: 'player', title: p }, h('span', {}, p))),
   );
 
   const rows = game.categories.map((cat) =>
@@ -337,7 +364,8 @@ function renderSheet(game) {
           {},
           numberInput(session.scores[i][cat.id], {
             negative: cat.allowNegative,
-            hint: [cat.label, cat.hint].filter(Boolean).join(' – '),
+            title: `${cat.label} · ${p}`,
+            hint: cat.hint,
             label: `${cat.label} – ${p}`,
             onValue: (v) => {
               if (v === '') delete session.scores[i][cat.id];
@@ -367,7 +395,8 @@ function renderSheet(game) {
             {},
             numberInput(session.tiebreaks[i], {
               negative: true,
-              hint: `Tiebreaker: ${tb.hint || tb.label} (${tb.winner === 'lowest' ? 'lower' : 'higher'} wins)`,
+              title: `${tb.label} · ${p}`,
+              hint: `Tiebreaker: ${tb.hint || `${tb.winner === 'lowest' ? 'lower' : 'higher'} wins`}`,
               label: `${tb.label} – ${p}`,
               onValue: (v) => (session.tiebreaks[i] = v),
             }),
@@ -381,6 +410,7 @@ function renderSheet(game) {
   const table = h(
     'table',
     { class: `score-table players-${n}` },
+    h('colgroup', {}, h('col', { class: 'col-label' }), session.players.map(() => h('col', {}))),
     h('thead', {}, head),
     h('tbody', {}, rows),
     h('tfoot', {}, foot),
@@ -438,8 +468,8 @@ function renderSheet(game) {
     'section',
     { class: 'sheet' },
     h('h1', {}, game.name),
-    hintBar,
-    h('div', { class: 'table-wrap' }, table),
+    description,
+    h('div', { class: n > 6 ? 'table-wrap scroll-x' : 'table-wrap', style: `--cols: ${n}` }, table),
     h('h2', {}, 'Standings'),
     results,
     h(
@@ -457,6 +487,7 @@ function renderSheet(game) {
 
   update();
   mount(view, [backButton()]);
+  keypad.setInputs(inputs);
 }
 
 // ---------------------------------------------------------------------------

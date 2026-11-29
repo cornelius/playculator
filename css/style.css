@@ -51,7 +51,6 @@ body {
   color: var(--text);
   font: 16px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   min-height: 100vh;
-  padding-bottom: env(safe-area-inset-bottom);
 }
 
 h1 {
@@ -84,6 +83,27 @@ h2 {
   border-bottom: 1px solid var(--border);
 }
 
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.preview-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  text-decoration: none;
+  white-space: nowrap;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #1f1300;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
 .brand {
   display: flex;
   align-items: center;
@@ -95,6 +115,8 @@ h2 {
 }
 
 .topbar-actions {
+  flex: none;
+  white-space: nowrap;
   display: flex;
   gap: 0.5rem;
 }
@@ -321,37 +343,39 @@ details.json summary {
 
 /* Score sheet ------------------------------------------------------------ */
 
-.hint-bar {
-  position: sticky;
-  top: calc(53px + env(safe-area-inset-top));
-  z-index: 5;
-  margin: 0 -0.25rem 0.75rem;
-  padding: 0.5rem 0.75rem;
-  border-radius: 10px;
-  background: var(--surface-2);
+.sheet-description {
+  margin: 0 0 0.75rem;
   color: var(--muted);
   font-size: 0.9rem;
-  min-height: 2.4rem;
 }
 
-.hint-bar.active {
-  background: var(--primary);
-  color: var(--primary-text);
-}
-
+/* No horizontal scroll container (it would break the sticky header row);
+   the fixed table layout shares the width between all player columns. */
 .table-wrap {
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
   box-shadow: var(--shadow);
 }
 
+/* Many players (custom games): fall back to horizontal scrolling. */
+.table-wrap.scroll-x {
+  overflow-x: auto;
+}
+
+.table-wrap.scroll-x .score-table {
+  min-width: calc(7rem + var(--cols) * 3rem);
+}
+
 .score-table {
   width: 100%;
+  table-layout: fixed;
   border-collapse: separate;
   border-spacing: 0;
+}
+
+.score-table col.col-label {
+  width: 7.5rem;
 }
 
 .score-table th,
@@ -361,15 +385,30 @@ details.json summary {
   text-align: center;
 }
 
+/* Player names stay visible while scrolling */
+.score-table thead th {
+  position: sticky;
+  top: var(--sticky-top, 0px);
+  z-index: 2;
+  background: var(--surface);
+  box-shadow: 0 1px 0 var(--border);
+}
+
+.score-table thead th:first-child {
+  border-top-left-radius: var(--radius);
+}
+
+.score-table thead th:last-child {
+  border-top-right-radius: var(--radius);
+}
+
 .score-table th.player {
   font-size: 0.85rem;
   font-weight: 700;
-  padding: 0.5rem 0.25rem;
-  max-width: 7rem;
+  padding: 0.6rem 0.2rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  border-radius: 8px 8px 0 0;
 }
 
 .score-table th.player.leader {
@@ -378,21 +417,18 @@ details.json summary {
 }
 
 .score-table tbody th,
-.score-table tfoot th,
-.score-table .corner {
-  position: sticky;
-  left: 0;
-  z-index: 1;
-  background: var(--surface);
+.score-table tfoot th {
   text-align: left;
   padding-left: 0.6rem;
-  max-width: 8rem;
   line-height: 1.2;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+  overflow-wrap: break-word;
 }
 
 .cat {
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
 }
 
 .mult {
@@ -407,7 +443,8 @@ details.json summary {
 
 .score-input {
   width: 100%;
-  min-width: 3.2rem;
+  min-width: 0;
+  caret-color: transparent;
   padding: 0.45rem 0.25rem;
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -538,27 +575,184 @@ details.json summary {
     padding: 0.2rem;
   }
 
-  .score-table tbody th,
-  .score-table tfoot th {
-    padding-left: 0.4rem;
+  .score-table col.col-label {
+    width: 6rem;
   }
 
   .score-table tbody th,
   .score-table tfoot th {
-    max-width: 5.5rem;
+    padding-left: 0.4rem;
     font-size: 0.8rem;
   }
 
   .players-4 .score-input,
   .players-5 .score-input,
   .players-6 .score-input {
-    min-width: 2.4rem;
-    padding: 0.4rem 0.1rem;
+    padding: 0.4rem 0.05rem;
+  }
+
+  .players-5 col.col-label,
+  .players-6 col.col-label {
+    width: 4.8rem;
+  }
+
+  .players-5 .cat,
+  .players-6 .cat {
+    font-size: 0.72rem;
   }
 
   .players-5 th.player,
   .players-6 th.player {
-    font-size: 0.75rem;
+    padding: 0.4rem 0.05rem;
+    font-size: 0.72rem;
+    line-height: 1.15;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    display: table-cell;
+  }
+
+  .players-5 th.player > span,
+  .players-6 th.player > span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+  }
+}
+
+@media (max-width: 380px) {
+  .preview-word {
+    display: none;
+  }
+}
+
+/* Keypad ----------------------------------------------------------------- */
+
+body {
+  padding-bottom: calc(var(--keypad-h, 0px) + env(safe-area-inset-bottom));
+}
+
+.keypad {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  z-index: 20;
+  width: min(100%, 480px);
+  transform: translateX(-50%);
+  padding: 0.4rem 0.5rem calc(0.5rem + env(safe-area-inset-bottom));
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-bottom: none;
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 -4px 20px rgb(0 0 0 / 0.15);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.keypad[hidden] {
+  display: none;
+}
+
+.keypad-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 40px;
+  padding: 0 0.25rem 0.3rem;
+}
+
+.keypad-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.keypad-title-main {
+  font-weight: 700;
+  font-size: 0.95rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.keypad-title-hint {
+  color: var(--muted);
+  font-size: 0.78rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.keypad-title-hint:empty {
+  display: none;
+}
+
+.keypad-toggle {
+  flex: none;
+  width: 44px;
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.keypad-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.4rem;
+}
+
+.keypad-grid[hidden] {
+  display: none;
+}
+
+.key {
+  height: 50px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 1.35rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.key.pressed {
+  background: var(--surface-2);
+  transform: scale(0.96);
+}
+
+.key:disabled {
+  opacity: 0.35;
+}
+
+.key-back,
+.key-prev,
+.key-next,
+.key-sign,
+.key-dec {
+  background: var(--surface-2);
+}
+
+.key-done {
+  background: var(--primary);
+  color: var(--primary-text);
+  border-color: transparent;
+}
+
+@media (max-height: 640px) {
+  .key {
+    height: 42px;
   }
 }
 

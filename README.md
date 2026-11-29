@@ -7,6 +7,7 @@ First supported game: **Faraway** (8 region cards scored in order 8 → 1, sanct
 ## Features
 
 - Score sheet with live totals, ranking and winner highlight
+- Built-in floating number pad (no system keyboard), collapsible; player names stay visible while scrolling
 - Player names and games in progress are stored locally in the browser
 - Create your own games in the app (form or JSON import/export)
 - Works offline (service worker) and can be added to the home screen
@@ -56,8 +57,14 @@ Add a JSON file to `games/` and list it in `games/index.json`:
 
 ## Deploying to GitHub Pages
 
-The workflow `.github/workflows/pages.yml` runs the tests and deploys on every push to `main`.
-Once, in the repository settings under **Settings → Pages → Source**, select "GitHub Actions".
+The site is published from the `gh-pages` branch:
+
+- `.github/workflows/pages.yml` runs the tests and deploys `main` to the root of `gh-pages` on every push.
+- `.github/workflows/preview.yml` deploys every pull request to `gh-pages/pr-preview/pr-<number>/` and posts
+  the preview link as a comment on the PR. The preview is removed when the PR is closed.
+
+One-time setup, after the first workflow run has created the `gh-pages` branch:
+**Settings → Pages → Build and deployment → Source: "Deploy from a branch"**, branch `gh-pages`, folder `/ (root)`.
 
 ## License
 
