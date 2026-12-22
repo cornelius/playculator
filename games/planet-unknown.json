@@ -1,0 +1,49 @@
+{
+  "id": "planet-unknown",
+  "name": "Planet Unknown",
+  "description": "The moon rows are for the Supermoon expansion; leave them empty without it.",
+  "minPlayers": 1,
+  "maxPlayers": 6,
+  "defaultPlayers": 2,
+  "winner": "highest",
+  "categories": [
+    {
+      "id": "rows",
+      "label": "Rows and columns",
+      "hint": "1, 2 or 3 per complete row and column without a meteorite"
+    },
+    {
+      "id": "resources",
+      "label": "Resources",
+      "hint": "Highest medal reached on each track, added up"
+    },
+    {
+      "id": "lifepods",
+      "label": "Lifepods",
+      "hint": "1 per lifepod in your scoring area, unless a card changes it"
+    },
+    {
+      "id": "meteorites",
+      "label": "Meteorites",
+      "hint": "1 per 3 collected meteorites, unless a card changes it"
+    },
+    { "id": "civ-cards", "label": "Civ cards", "hint": "Cards labeled End Game" },
+    { "id": "objectives", "label": "Objectives", "hint": "Private and neighbor objectives" },
+    {
+      "id": "moon-stations",
+      "label": "Moon stations",
+      "hint": "Starting side: 8 for one station of each type. Unique side: 4 per pair of the shown types"
+    },
+    {
+      "id": "moon-meteorites",
+      "label": "Moon meteorites",
+      "multiplier": -3,
+      "hint": "Meteorites left on the moon, if it shows the red medal: -3 each"
+    }
+  ],
+  "tiebreaker": {
+    "label": "Uncovered squares",
+    "hint": "On a tie, fewer uncovered grid squares wins; if still tied, fewer meteorites left on the planet",
+    "winner": "lowest"
+  }
+}
